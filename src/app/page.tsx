@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ALANLAR, tarih } from "@/lib/tanimlar";
 import { bugunTR } from "@/lib/bugun";
+import { kalanTutar, para } from "@/lib/odeme";
 
 export default async function AnaEkran() {
   const supabase = await createClient();
@@ -15,6 +16,21 @@ export default async function AnaEkran() {
   const ogrenciler = (data ?? []) as unknown as Satir[];
   const say = (k: string) => ogrenciler.filter((o) => o.exam_tracks?.code === k).length;
   const onaysiz = ogrenciler.filter((o) => !o.consents.some((c) => c.kind === "aydinlatma"));
+
+  // Vadesi geçmiş ve tamamı ödenmemiş taksitler, öğrenci bazında.
+  const { data: gVeri, error: gHata } = await supabase.from("payments")
+    .select("amount, paid_amount, due_on, packages!payments_package_id_fkey(student_id, students!packages_student_id_fkey(full_name))")
+    .lt("due_on", bugunTR());
+  if (gHata) throw new Error(gHata.message);
+  type GSatir = { amount: number; paid_amount: number | null; due_on: string; packages: { student_id: string; students: { full_name: string } | null } | null };
+  const gecikenler = new Map<string, { ad: string; tutar: number }>();
+  for (const g of (gVeri ?? []) as unknown as GSatir[]) {
+    const kalan = kalanTutar({ amount: Number(g.amount), paid_amount: g.paid_amount == null ? null : Number(g.paid_amount) });
+    if (!kalan || !g.packages) continue;
+    const k = gecikenler.get(g.packages.student_id) ?? { ad: g.packages.students?.full_name ?? "Öğrenci", tutar: 0 };
+    k.tutar = Math.round((k.tutar + kalan) * 100) / 100;
+    gecikenler.set(g.packages.student_id, k);
+  }
 
   return (
     <>
@@ -38,6 +54,20 @@ export default async function AnaEkran() {
         </section>
       )}
 
+      {gecikenler.size > 0 && (
+        <section className="kart border-[#E8B4B4] bg-[#FDF3F3]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-0 text-base font-semibold text-hata">{gecikenler.size} öğrencinin ödemesi gecikti</h2>
+            <Link href="/finans" className="text-sm font-semibold">Finans →</Link>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {[...gecikenler.entries()].map(([sid, g]) => (
+              <Link key={sid} href={`/ogrenciler/${sid}/odemeler`} className="text-sm font-semibold">{g.ad} <span className="font-normal text-hata">{para(g.tutar)}</span></Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="kart">
         <div className="flex justify-between items-center gap-3 flex-wrap">
           <h2 className="m-0 text-base font-semibold">Öğrencilerim</h2>
@@ -57,7 +87,7 @@ export default async function AnaEkran() {
           </div>
         )}
       </section>
-      <p className="m-0 text-xs text-soluk">Görüşmeler, görevler, yaklaşan denemeler, ödemeler ve akıllı uyarılar ilgili modüllerle birlikte bu ekrana eklenecek.</p>
+      <p className="m-0 text-xs text-soluk">Görüşmeler, görevler, yaklaşan denemeler ve akıllı uyarılar sonraki aşamada bu ekrana eklenecek.</p>
     </>
   );
 }

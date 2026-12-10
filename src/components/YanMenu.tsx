@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 const MENU = [
   { href: "/", etiket: "Ana ekran" },
   { href: "/ogrenciler", etiket: "Öğrenciler" },
+  { href: "/finans", etiket: "Finans" },
 ];
 // Henüz yapılmamış modüller: tıklanamaz, "yakında" olarak gösterilir.
-const YAKINDA = ["Deneme merkezi", "Takvim", "Finans", "Ayarlar"];
+const YAKINDA = ["Deneme merkezi", "Takvim", "Ayarlar"];
 
 export default function YanMenu({ cikis }: { cikis: () => Promise<void> }) {
   const yol = usePathname();

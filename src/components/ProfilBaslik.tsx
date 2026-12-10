@@ -11,7 +11,7 @@ const SEKMELER: { ad: string; yol?: string }[] = [
   { ad: "Konu Takibi", yol: "/konular" },
   { ad: "Görüşme Notları", yol: "/gorusmeler" },
   { ad: "Hedefler", yol: "/hedefler" },
-  { ad: "Ödeme Geçmişi" },
+  { ad: "Ödeme Geçmişi", yol: "/odemeler" },
 ];
 
 export function Bilgi({ etiket, deger }: { etiket: string; deger: React.ReactNode }) {
