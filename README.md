@@ -22,7 +22,7 @@ Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migr
 
 ## Kurulum
 
-1. Supabase'de proje açın (bölge: Central EU, Frankfurt).
+1. Supabase'de proje açın (bölge: Central EU, Frankfurt). "Grant API access automatically" kutusunu boş bırakın; yetkiler `20261210000003_api_yetkileri.sql` dosyasıyla verilir.
 2. Supabase › SQL Editor'da `supabase/migrations/` klasöründeki dosyaları ad sırasıyla çalıştırın.
 3. Supabase › Authentication › Users › **Add user** ile koç hesabını oluşturun.
    Ardından Authentication › Sign In / Providers bölümünde **Allow new users to sign up** seçeneğini kapatın;
