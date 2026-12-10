@@ -3,6 +3,13 @@
 export const ALANLAR = {
   SAY: "Sayısal", EA: "Eşit Ağırlık", SOZ: "Sözel", DIL: "Dil",
   LISANS: "Lisans", ONLISANS: "Ön Lisans", ORTAOGRETIM: "Ortaöğretim", AGRUBU: "Lisans + A Grubu",
+  AGS_YALNIZ: "Yalnızca AGS (ÖABT yok)",
+  OABT_TURKCE: "ÖABT Türkçe", OABT_ILKMAT: "ÖABT İlköğretim Matematik", OABT_FEN: "ÖABT Fen Bilimleri",
+  OABT_SOSYAL: "ÖABT Sosyal Bilgiler", OABT_TDE: "ÖABT Türk Dili ve Edebiyatı", OABT_TARIH: "ÖABT Tarih",
+  OABT_COG: "ÖABT Coğrafya", OABT_MAT: "ÖABT Matematik", OABT_FIZIK: "ÖABT Fizik", OABT_KIMYA: "ÖABT Kimya",
+  OABT_BIYO: "ÖABT Biyoloji", OABT_DIN: "ÖABT Din Kültürü", OABT_REHBER: "ÖABT Rehberlik",
+  OABT_SINIF: "ÖABT Sınıf Öğretmenliği", OABT_OKULONCESI: "ÖABT Okul Öncesi", OABT_BEDEN: "ÖABT Beden Eğitimi",
+  OABT_OZEL: "ÖABT Özel Eğitim",
 } as const;
 export type Alan = keyof typeof ALANLAR;
 
@@ -10,6 +17,12 @@ export type Alan = keyof typeof ALANLAR;
 export const SINAV_ALANLARI: Record<string, { etiket: string; secenekler: Alan[] }> = {
   YKS: { etiket: "Alan", secenekler: ["SAY", "EA", "SOZ", "DIL"] },
   KPSS: { etiket: "KPSS düzeyi", secenekler: ["LISANS", "AGRUBU", "ONLISANS", "ORTAOGRETIM"] },
+  AGS: {
+    etiket: "ÖABT branşı",
+    secenekler: ["OABT_TURKCE", "OABT_ILKMAT", "OABT_FEN", "OABT_SOSYAL", "OABT_TDE", "OABT_TARIH", "OABT_COG",
+      "OABT_MAT", "OABT_FIZIK", "OABT_KIMYA", "OABT_BIYO", "OABT_DIN", "OABT_REHBER", "OABT_SINIF",
+      "OABT_OKULONCESI", "OABT_BEDEN", "OABT_OZEL", "AGS_YALNIZ"],
+  },
 };
 
 export const SINIFLAR = ["9. sınıf", "10. sınıf", "11. sınıf", "12. sınıf", "Mezun", "8. sınıf", "7. sınıf", "Lisans", "Ön lisans", "Ortaöğretim"];

@@ -9,7 +9,7 @@ export default async function OgrenciDuzenle({ params }: { params: Promise<{ id:
   const supabase = await createClient();
   const [{ data: ogrenci }, { data: sinavlar }, { data: veli }, { data: onaylar }] = await Promise.all([
     supabase.from("students").select("*").eq("id", id).maybeSingle(),
-    supabase.from("exam_tracks").select("id, code, name").eq("is_active", true).order("year").order("code"),
+    supabase.from("exam_tracks").select("id, code, name").eq("is_active", true).order("code", { ascending: false }),
     supabase.from("guardians").select("full_name, relation, phone, email").eq("student_id", id).limit(1).maybeSingle(),
     supabase.from("consents").select("kind").eq("student_id", id),
   ]);

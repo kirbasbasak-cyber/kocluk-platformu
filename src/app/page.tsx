@@ -45,7 +45,7 @@ export default async function AnaEkran() {
       </div>
 
       <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
-        {[["Aktif öğrenci", ogrenciler.length], ["YKS", say("YKS")], ["LGS", say("LGS")], ["KPSS", say("KPSS")]].map(([e, n]) => (
+        {[["Aktif öğrenci", ogrenciler.length], ["YKS", say("YKS")], ["KPSS", say("KPSS")], ["AGS", say("AGS")], ["LGS", say("LGS")]].map(([e, n]) => (
           <div key={e} className="kart gap-1 p-4"><span className="text-[13px] text-soluk">{e}</span><b className="text-[28px]">{n}</b></div>
         ))}
       </div>

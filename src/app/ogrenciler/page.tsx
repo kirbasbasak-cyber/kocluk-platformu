@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ALANLAR, tarih, sayi, type Ogrenci } from "@/lib/tanimlar";
 
-const SUZGECLER = ["Tümü", "YKS", "LGS", "KPSS", "Arşiv"] as const;
+const SUZGECLER = ["Tümü", "YKS", "KPSS", "AGS", "LGS", "Arşiv"] as const;
 
 export default async function Ogrenciler({ searchParams }: { searchParams: Promise<{ s?: string; q?: string }> }) {
   const { s = "Tümü", q = "" } = await searchParams;

@@ -27,7 +27,7 @@ erişim kuralı veritabanında).
 | Ödeme takibi (paket, taksit planı, tam/kısmi ödeme, gecikme) ve Finans ekranı (aylık tahsilat, beklenen ve gecikmiş ödemeler, biten paketler); ana ekranda geciken ödeme uyarısı | Hazır |
 | Ayarlar: yedek indirme (bütün kayıtlar, JSON) ve öğrenci listesi (Excel/CSV); ana ekranda 7 günü geçen yedek uyarısı | Hazır |
 | KPSS 2028: GY-GK (Lisans, Ön Lisans, Ortaöğretim) ve A Grubu Alan Bilgisi (9 test); dersler, soru sayıları, başlangıç konu listesi; deneme, konu, program ve hedef modülleri KPSS ile çalışır | Hazır |
-| KPSS ÖABT ve MEB-AGS (Eğitim Bilimleri) | Biçim netleşince |
+| MEB-AGS 2027: AGS (80 soru, 6 test) ve ÖABT (17 branş, 50 soru); ÖSYM 2026 kılavuzu Tablo-1'e göre dersler ve konular | Hazır |
 | LGS | 2. aşama |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
