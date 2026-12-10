@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
-import { ogrenciKaydet, type FormDurumu } from "@/app/(panel)/ogrenciler/actions";
+import { ogrenciKaydet, type FormDurumu } from "@/app/ogrenciler/actions";
 import { ALANLAR, GORUSME_SIKLIGI, SINIFLAR, type Ogrenci } from "@/lib/tanimlar";
 
 type Sinav = { id: string; code: string; name: string };

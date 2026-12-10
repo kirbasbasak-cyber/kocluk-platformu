@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Kabuk from "@/components/Kabuk";
 
 export const metadata: Metadata = {
   title: "Başak Kırbaş · Eğitim Koçluğu",
@@ -12,7 +13,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="tr">
-      <body>{children}</body>
+      <body><Kabuk>{children}</Kabuk></body>
     </html>
   );
 }
