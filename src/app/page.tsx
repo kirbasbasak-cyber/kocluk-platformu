@@ -3,6 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { ALANLAR, tarih } from "@/lib/tanimlar";
 import { bugunTR } from "@/lib/bugun";
 import { kalanTutar, para } from "@/lib/odeme";
+import { gunEkle, pazartesi } from "@/lib/hafta";
+import { uyarilariHesapla, type Uyari, type UyariVerisi } from "@/lib/uyarilar";
+
+const SEVIYE = {
+  hata: { sira: 0, nokta: "bg-hata", metin: "text-hata" },
+  dikkat: { sira: 1, nokta: "bg-dikkat", metin: "text-dikkat" },
+  bilgi: { sira: 2, nokta: "bg-lacivert", metin: "text-metin" },
+} as const;
 
 export default async function AnaEkran() {
   const supabase = await createClient();
@@ -32,6 +40,44 @@ export default async function AnaEkran() {
     gecikenler.set(g.packages.student_id, k);
   }
 
+  // Akıllı uyarılar için veriler (yalnızca aktif öğrenciler değerlendirilir).
+  const bugun = bugunTR();
+  const buHafta = pazartesi(bugun);
+  const gecenHafta = gunEkle(buHafta, -7);
+  const [planlar, degerlendirmeler, denemeler, gorusmeler, tekrarlar, hedefler] = await Promise.all([
+    supabase.from("weekly_plans").select("student_id, week_start, plan_tasks!plan_tasks_plan_id_fkey(*)").in("week_start", [gecenHafta, buHafta]),
+    supabase.from("weekly_reviews").select("student_id, week_start").eq("week_start", gecenHafta),
+    supabase.from("exams").select("student_id, taken_on").order("taken_on", { ascending: false }).limit(5000),
+    supabase.from("meetings").select("student_id, starts_at, next_meeting_at").order("starts_at", { ascending: false }).limit(5000),
+    supabase.from("student_topics").select("student_id, next_review_on").lte("next_review_on", bugun),
+    supabase.from("goals").select("student_id, title, due_on").is("achieved_at", null).lt("due_on", bugun),
+  ]);
+  for (const r of [planlar, degerlendirmeler, denemeler, gorusmeler, tekrarlar, hedefler]) if (r.error) throw new Error(r.error.message);
+  const veri = {
+    ogrenciler, planlar: planlar.data, degerlendirmeler: degerlendirmeler.data, denemeler: denemeler.data,
+    gorusmeler: gorusmeler.data, tekrarlar: tekrarlar.data, hedefler: hedefler.data,
+  } as unknown as UyariVerisi;
+  const uyarilar: Uyari[] = uyarilariHesapla(veri, bugun, new Date().toISOString());
+  if (gecikenler.size) uyarilar.push({
+    kod: "odeme", seviye: "hata", baslik: "öğrencinin ödemesi gecikti",
+    ogrenciler: [...gecikenler].map(([id, g]) => ({ id, ad: g.ad, detay: para(g.tutar), yol: `/ogrenciler/${id}/odemeler` })),
+  });
+  if (onaysiz.length) uyarilar.push({
+    kod: "kvkk", seviye: "dikkat", baslik: "öğrencinin KVKK onayı eksik",
+    ogrenciler: onaysiz.map((o) => ({ id: o.id, ad: o.full_name, yol: `/ogrenciler/${o.id}/duzenle` })),
+  });
+  uyarilar.sort((a, b) => SEVIYE[a.seviye].sira - SEVIYE[b.seviye].sira);
+
+  // Planlanan görüşmeler: her öğrencinin son görüşmesinde belirlenen sonraki görüşme.
+  const aktif = new Set(ogrenciler.map((o) => o.id));
+  const sonraki = new Map<string, string>();
+  for (const g of (gorusmeler.data ?? []) as { student_id: string; next_meeting_at: string | null }[])
+    if (!sonraki.has(g.student_id)) sonraki.set(g.student_id, g.next_meeting_at ?? "");
+  const gunu = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(iso));
+  const planli = [...sonraki].filter(([id, t]) => t && aktif.has(id)).map(([, t]) => gunu(t));
+  const bugunGorusme = planli.filter((t) => t === bugun).length;
+  const haftaGorusme = planli.filter((t) => t >= bugun && t <= gunEkle(buHafta, 6)).length;
+
   const { data: { user } } = await supabase.auth.getUser();
   const { data: koc } = await supabase.from("coaches").select("last_backup_at").eq("id", user!.id).single();
   const yedekGunu = koc?.last_backup_at ? Math.floor((Date.now() - new Date(koc.last_backup_at).getTime()) / 86_400_000) : null;
@@ -44,10 +90,13 @@ export default async function AnaEkran() {
         <h1 className="m-0 text-[28px] font-bold tracking-tight">Ana ekran</h1>
       </div>
 
-      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
-        {[["Aktif öğrenci", ogrenciler.length], ["YKS", say("YKS")], ["KPSS", say("KPSS")], ["AGS", say("AGS")], ["LGS", say("LGS")]].map(([e, n]) => (
-          <div key={e} className="kart gap-1 p-4"><span className="text-[13px] text-soluk">{e}</span><b className="text-[28px]">{n}</b></div>
-        ))}
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+        <div className="kart gap-1 p-4">
+          <span className="text-[13px] text-soluk">Aktif öğrenci</span><b className="text-[28px]">{ogrenciler.length}</b>
+          <span className="text-xs text-soluk">{["YKS", "LGS", "KPSS", "AGS"].map((k) => `${k} ${say(k)}`).join(" · ")}</span>
+        </div>
+        <div className="kart gap-1 p-4"><span className="text-[13px] text-soluk">Bugünkü görüşme</span><b className="text-[28px]">{bugunGorusme}</b></div>
+        <div className="kart gap-1 p-4"><span className="text-[13px] text-soluk">Bu hafta kalan görüşme</span><b className="text-[28px]">{haftaGorusme}</b></div>
       </div>
 
       {yedekGerekli && (
@@ -62,26 +111,30 @@ export default async function AnaEkran() {
         </section>
       )}
 
-      {onaysiz.length > 0 && (
-        <section className="kart border-[#F0C27B] bg-[#FFF8EC]">
-          <h2 className="m-0 text-base font-semibold text-dikkat">{onaysiz.length} öğrencinin KVKK onayı eksik</h2>
-          <div className="flex flex-wrap gap-2">
-            {onaysiz.map((o) => <Link key={o.id} href={`/ogrenciler/${o.id}/duzenle`} className="text-sm font-semibold">{o.full_name}</Link>)}
-          </div>
-        </section>
-      )}
-
-      {gecikenler.size > 0 && (
-        <section className="kart border-[#E8B4B4] bg-[#FDF3F3]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="m-0 text-base font-semibold text-hata">{gecikenler.size} öğrencinin ödemesi gecikti</h2>
-            <Link href="/finans" className="text-sm font-semibold">Finans →</Link>
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {[...gecikenler.entries()].map(([sid, g]) => (
-              <Link key={sid} href={`/ogrenciler/${sid}/odemeler`} className="text-sm font-semibold">{g.ad} <span className="font-normal text-hata">{para(g.tutar)}</span></Link>
-            ))}
-          </div>
+      {ogrenciler.length > 0 && (
+        <section className="kart" aria-labelledby="uyari-baslik">
+          <h2 id="uyari-baslik" className="m-0 text-base font-semibold">Takip edilmesi gerekenler</h2>
+          {uyarilar.length === 0 ? (
+            <p className="m-0 text-sm text-iyi font-semibold">Her şey yolunda; takip edilecek bir durum yok.</p>
+          ) : (
+            <ul className="m-0 p-0 list-none flex flex-col divide-y divide-cizgi">
+              {uyarilar.map((u) => (
+                <li key={u.kod} className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
+                  <p className={`m-0 text-[15px] font-semibold flex items-center gap-2 ${SEVIYE[u.seviye].metin}`}>
+                    <span aria-hidden className={`w-2 h-2 rounded-full shrink-0 ${SEVIYE[u.seviye].nokta}`} />
+                    {u.ogrenciler.length} {u.baslik}
+                  </p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 pl-4">
+                    {u.ogrenciler.map((o) => (
+                      <Link key={o.id} href={o.yol} className="text-sm font-semibold">
+                        {o.ad}{o.detay && <span className="font-normal text-soluk"> · {o.detay}</span>}
+                      </Link>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
@@ -104,7 +157,6 @@ export default async function AnaEkran() {
           </div>
         )}
       </section>
-      <p className="m-0 text-xs text-soluk">Görüşmeler, görevler, yaklaşan denemeler ve akıllı uyarılar sonraki aşamada bu ekrana eklenecek.</p>
     </>
   );
 }
