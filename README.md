@@ -22,7 +22,8 @@ erişim kuralı veritabanında).
 | Günlük çalışma (kayıt, aylık takvim, ders bazında süre grafiği, ay özeti) | Hazır |
 | Konu takibi (durumlar, tekrar planı, tekrar zamanı gelen ve tamamlanmamış konular, ders bazında tamamlanma) | Hazır |
 | Deneme analizi (TYT/AYT/YDT, otomatik net, gelişim grafiği, ders bazında değişim, iki deneme karşılaştırma, hedef net) | Hazır |
-| Görüşmeler, hedefler, ödemeler | Sırayla gelecek |
+| Görüşme notları (görüşme kayıtları, ajanda kontrolü, haftalık değerlendirme, tarayıcıda şifrelenen özel notlar) | Hazır |
+| Hedefler, ödemeler | Sırayla gelecek |
 | LGS ve KPSS | 2. aşama |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
@@ -44,4 +45,4 @@ Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migr
   öğrencisine kayıt bağlayabilir.
 - Öğrenciler silinemez, arşivlenir. Her değişiklik `audit_log` tablosuna yazılır.
 - Deneme netleri veritabanında hesaplanır (oturumun yanlış/doğru kuralına göre); soru sayısı aşılamaz.
-- Özel notlar tarayıcıda şifrelenerek saklanacak (`private_notes`, görüşme modülüyle birlikte).
+- Özel notlar tarayıcıda şifrelenir (PBKDF2-SHA256, 600.000 tekrar + AES-GCM, `src/lib/sifre.ts`). Not şifresi ve anahtar sunucuya gönderilmez; şifre unutulursa notlar açılamaz.
