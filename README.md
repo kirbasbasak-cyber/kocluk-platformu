@@ -28,7 +28,7 @@ erişim kuralı veritabanında).
 | Ayarlar: yedek indirme (bütün kayıtlar, JSON) ve öğrenci listesi (Excel/CSV); ana ekranda 7 günü geçen yedek uyarısı | Hazır |
 | KPSS 2028: GY-GK (Lisans, Ön Lisans, Ortaöğretim) ve A Grubu Alan Bilgisi (9 test); dersler, soru sayıları, başlangıç konu listesi; deneme, konu, program ve hedef modülleri KPSS ile çalışır | Hazır |
 | MEB-AGS 2027: AGS (80 soru, 6 test) ve ÖABT (17 branş, 50 soru); ÖSYM 2026 kılavuzu Tablo-1'e göre dersler ve konular | Hazır |
-| LGS | 2. aşama |
+| LGS 2027: 90 soru (Türkçe, Matematik, Fen 20; İnkılap, Din, İngilizce 10), net = doğru − yanlış ÷ 3, 8. sınıf ünite listesi | Hazır |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
 

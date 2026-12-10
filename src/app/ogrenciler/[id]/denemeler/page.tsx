@@ -336,7 +336,7 @@ export default async function DenemeAnalizleri({ params, searchParams }: {
       <DenemeFormu ogrenciId={id} oturumlar={formOturumlari} varsayilan={oturum.id} bugun={bugun} />
 
       <p className="m-0 text-xs text-soluk">
-        Net = doğru − yanlış ÷ 4 (YKS ve KPSS kuralı). Puan ve sıralama yayının verdiği değer olarak elle girilir; sistem tahmini puan hesaplamaz.
+        Net = doğru − yanlış ÷ {oturum.wrong_per_correct} ({o.exam_tracks?.code} kuralı). Puan ve sıralama yayının verdiği değer olarak elle girilir; sistem tahmini puan hesaplamaz.
         Hedef net, Hedefler bölümünde de uzun vadeli hedef olarak görünecek.
       </p>
     </>

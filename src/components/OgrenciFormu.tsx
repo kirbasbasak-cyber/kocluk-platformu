@@ -28,7 +28,7 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
           <label className="alan">Telefon<input className="girdi" name="phone" type="tel" defaultValue={o?.phone ?? ""} /></label>
           <label className="alan">E-posta<input className="girdi" name="email" type="email" defaultValue={o?.email ?? ""} /></label>
           <label className="alan">Sınıf / düzey
-            <select key={o ? "kayitli" : sinavKodu} className="girdi" name="grade" defaultValue={o?.grade ?? (sinavKodu === "KPSS" || sinavKodu === "AGS" ? "Mezun" : "12. sınıf")}>
+            <select key={o ? "kayitli" : sinavKodu} className="girdi" name="grade" defaultValue={o?.grade ?? (sinavKodu === "KPSS" || sinavKodu === "AGS" ? "Mezun" : sinavKodu === "LGS" ? "8. sınıf" : "12. sınıf")}>
               {SINIFLAR.map((s) => <option key={s}>{s}</option>)}
             </select>
           </label>
@@ -57,7 +57,7 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
           <label className="alan">Hedef sıralama<input className="girdi" name="target_rank" inputMode="numeric" defaultValue={o?.target_rank ?? ""} placeholder="Örn. 30000" /></label>
           <label className="alan">Hedef puan<input className="girdi" name="target_score" inputMode="decimal" defaultValue={o?.target_score ?? ""} /></label>
         </div>
-        <p className="m-0 text-xs text-soluk">Tanımlı sınavlar: YKS 2027, KPSS 2028 (GY-GK ve A Grubu) ve MEB-AGS 2027 (AGS ve ÖABT). LGS yakında. Yabancı dil öğretmenliği adayları için ÖABT yerine YDS kullanıldığından “Yalnızca AGS” seçin.</p>
+        <p className="m-0 text-xs text-soluk">Tanımlı sınavlar: YKS 2027, KPSS 2028 (GY-GK ve A Grubu) MEB-AGS 2027 (AGS ve ÖABT) ve LGS 2027. Yabancı dil öğretmenliği adayları için ÖABT yerine YDS kullanıldığından “Yalnızca AGS” seçin.</p>
       </section>
 
       <section className="kart">
