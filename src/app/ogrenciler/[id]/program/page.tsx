@@ -2,15 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ProfilBaslik from "@/components/ProfilBaslik";
-import GorevFormu, { type DersSecenegi } from "@/components/GorevFormu";
+import GorevFormu from "@/components/GorevFormu";
+import { ogrenciDersleri } from "@/lib/dersler";
 import GorevSatiri from "@/components/GorevSatiri";
 import KopyalaDugmesi from "@/components/KopyalaDugmesi";
 import { bugunTR } from "@/lib/bugun";
 import { GUNLER, gecerliTarih, gunEkle, haftaEtiketi, kisaTarih, pazartesi, sure } from "@/lib/hafta";
 import { haftaOzeti, type Gorev } from "@/lib/program";
 import type { Ogrenci } from "@/lib/tanimlar";
-
-type Ders = { id: string; name: string; fields: string[] | null; sort: number; sections: { code: string; sort: number } };
 
 function Ozet({ etiket, deger, alt }: { etiket: string; deger: string; alt?: string }) {
   return (
@@ -37,21 +36,12 @@ export default async function HaftalikProgram({ params, searchParams }: {
   if (!data) notFound();
   const o = data as Ogrenci;
 
-  const [plan, dersSorgu, oncekiPlan] = await Promise.all([
+  const [plan, oncekiPlan, { dersAdi, konuAdi, secenekler }] = await Promise.all([
     supabase.from("weekly_plans").select("id").eq("student_id", id).eq("week_start", hafta).maybeSingle(),
-    supabase.from("subjects").select("id, name, fields, sort, sections!inner(code, sort, exam_track_id)").eq("sections.exam_track_id", o.exam_track_id),
     supabase.from("weekly_plans").select("id").eq("student_id", id).eq("week_start", gunEkle(hafta, -7)).maybeSingle(),
+    ogrenciDersleri(supabase, o),
   ]);
-  if (plan.error || dersSorgu.error) throw new Error((plan.error ?? dersSorgu.error)!.message);
-
-  // Öğrencinin alanına uyan dersler (alanı boş olan dersler herkese açık).
-  const dersler = ((dersSorgu.data ?? []) as unknown as Ders[])
-    .filter((d) => !d.fields || !o.field || d.fields.includes(o.field))
-    .sort((a, b) => a.sections.sort - b.sections.sort || a.sort - b.sort);
-  const { data: konular, error: konuHata } = dersler.length
-    ? await supabase.from("topics").select("id, subject_id, name").in("subject_id", dersler.map((d) => d.id)).order("sort")
-    : { data: [], error: null };
-  if (konuHata) throw new Error(konuHata.message);
+  if (plan.error) throw new Error(plan.error.message);
 
   let gorevler: Gorev[] = [];
   if (plan.data) {
@@ -60,13 +50,6 @@ export default async function HaftalikProgram({ params, searchParams }: {
     gorevler = r.data as Gorev[];
   }
 
-  const dersAdi = new Map(dersler.map((d) => [d.id, `${d.sections.code} ${d.name}`]));
-  const konuAdi = new Map((konular ?? []).map((k) => [k.id, k.name]));
-  const secenekler: DersSecenegi[] = dersler.map((d) => ({
-    id: d.id,
-    ad: dersAdi.get(d.id)!,
-    konular: (konular ?? []).filter((k) => k.subject_id === d.id).map((k) => ({ id: k.id, ad: k.name })),
-  }));
   const s = haftaOzeti(gorevler);
   const adres = (h: string) => `/ogrenciler/${id}/program${h === buHafta ? "" : `?hafta=${h}`}`;
   const bugunIndeksi = hafta === buHafta ? (new Date(`${bugun}T00:00:00Z`).getUTCDay() + 6) % 7 : 0;

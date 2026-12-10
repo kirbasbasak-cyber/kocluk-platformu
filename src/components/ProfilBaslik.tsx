@@ -6,7 +6,7 @@ import { ALANLAR, basHarfler, sayi, tarih, type Ogrenci } from "@/lib/tanimlar";
 const SEKMELER: { ad: string; yol?: string }[] = [
   { ad: "Genel Bakış", yol: "" },
   { ad: "Haftalık Program", yol: "/program" },
-  { ad: "Günlük Çalışma" },
+  { ad: "Günlük Çalışma", yol: "/gunluk" },
   { ad: "Deneme Analizleri" },
   { ad: "Konu Takibi" },
   { ad: "Görüşme Notları" },

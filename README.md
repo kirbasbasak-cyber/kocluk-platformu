@@ -19,7 +19,8 @@ erişim kuralı veritabanında).
 | Haftalık program (görev ekleme, durum, gerçekleşen değerler, otomatik özet, önceki haftayı kopyalama) | Hazır |
 | YKS 2027 konu listesi (302 konu, başlangıç listesi) | Hazır |
 | Fotoğraf ve onay belgesi yükleme | Sırada |
-| Günlük çalışma, konu takibi, deneme analizi, görüşmeler, hedefler, ödemeler | Sırayla gelecek |
+| Günlük çalışma (kayıt, aylık takvim, ders bazında süre grafiği, ay özeti) | Hazır |
+| Konu takibi, deneme analizi, görüşmeler, hedefler, ödemeler | Sırayla gelecek |
 | LGS ve KPSS | 2. aşama |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.

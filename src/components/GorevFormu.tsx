@@ -3,8 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { gorevEkle, type IslemSonucu } from "@/app/ogrenciler/[id]/program/actions";
 import { GUNLER } from "@/lib/hafta";
-
-export type DersSecenegi = { id: string; ad: string; konular: { id: string; ad: string }[] };
+import type { DersSecenegi } from "@/lib/dersler";
 const CALISMA_TURLERI = ["Konu anlatımı", "Soru çözümü", "Konu + soru", "Tekrar", "Deneme", "Deneme analizi"];
 
 export default function GorevFormu({ ogrenciId, hafta, dersler, varsayilanGun }: {
