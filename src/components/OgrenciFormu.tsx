@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { ogrenciKaydet, type FormDurumu } from "@/app/(panel)/ogrenciler/actions";
 import { ALANLAR, GORUSME_SIKLIGI, SINIFLAR, type Ogrenci } from "@/lib/tanimlar";
@@ -17,7 +17,7 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
   const o = ogrenci;
 
   return (
-    <form action={gonder} className="flex flex-col gap-5">
+    <form onSubmit={(e) => { e.preventDefault(); const veri = new FormData(e.currentTarget); startTransition(() => gonder(veri)); }} className="flex flex-col gap-5">
       {o && <input type="hidden" name="id" value={o.id} />}
 
       <section className="kart">

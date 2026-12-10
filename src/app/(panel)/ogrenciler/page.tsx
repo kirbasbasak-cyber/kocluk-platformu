@@ -7,10 +7,11 @@ const SUZGECLER = ["Tümü", "YKS", "LGS", "KPSS", "Arşiv"] as const;
 export default async function Ogrenciler({ searchParams }: { searchParams: Promise<{ s?: string; q?: string }> }) {
   const { s = "Tümü", q = "" } = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("students")
-    .select("*, exam_tracks(code, name), consents(kind)")
+    .select("*, exam_tracks(code, name), consents!consents_student_id_fkey(kind)")
     .order("full_name");
+  if (error) throw new Error(error.message);
   const hepsi = (data ?? []) as (Ogrenci & { consents: { kind: string }[] })[];
 
   const uyar = (o: Ogrenci, f: string) => (f === "Arşiv" ? !!o.archived_at : !o.archived_at && (f === "Tümü" || o.exam_tracks?.code === f));

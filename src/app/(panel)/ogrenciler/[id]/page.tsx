@@ -28,11 +28,12 @@ function Bilgi({ etiket, deger }: { etiket: string; deger: React.ReactNode }) {
 export default async function OgrenciProfili({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data }, { data: veliler }, { data: onaylar }] = await Promise.all([
+  const [{ data, error }, { data: veliler }, { data: onaylar }] = await Promise.all([
     supabase.from("students").select("*, exam_tracks(code, name)").eq("id", id).maybeSingle(),
     supabase.from("guardians").select("full_name, relation, phone, email").eq("student_id", id),
     supabase.from("consents").select("kind, given_at, given_by").eq("student_id", id),
   ]);
+  if (error) throw new Error(error.message);
   if (!data) notFound();
   const o = data as Ogrenci;
   const arsivde = !!o.archived_at;

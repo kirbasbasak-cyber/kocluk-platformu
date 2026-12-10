@@ -5,11 +5,12 @@ import { bugunTR } from "@/lib/bugun";
 
 export default async function AnaEkran() {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("students")
-    .select("id, full_name, grade, field, start_date, exam_tracks(code), consents(kind)")
+    .select("id, full_name, grade, field, start_date, exam_tracks(code), consents!consents_student_id_fkey(kind)")
     .is("archived_at", null)
     .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
   type Satir = { id: string; full_name: string; grade: string | null; field: keyof typeof ALANLAR | null; start_date: string; exam_tracks: { code: string } | null; consents: { kind: string }[] };
   const ogrenciler = (data ?? []) as unknown as Satir[];
   const say = (k: string) => ogrenciler.filter((o) => o.exam_tracks?.code === k).length;
