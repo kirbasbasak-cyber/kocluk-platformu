@@ -1,0 +1,40 @@
+# Kişisel eğitim koçluğu platformu
+
+Başak Kırbaş Eğitim Koçluğu için öğrenci takip platformu. Tek koç için kurulur; veritabanı
+ileride birden fazla koçu destekleyecek şekilde tasarlandı (her kayıt `coach_id` ile koça bağlı,
+erişim kuralı veritabanında).
+
+**Teknoloji:** Next.js (arayüz) · Supabase (PostgreSQL veritabanı, giriş, dosya deposu) · Cloudflare (yayın)
+
+## Durum
+
+| Modül | Durum |
+| --- | --- |
+| Giriş | Hazır (e-posta + şifre; iki adımlı doğrulama sonraki teslimde) |
+| Öğrenci kaydı, düzenleme, arşivleme | Hazır |
+| Öğrenci profili · Genel Bakış (bilgiler, veli, KVKK onayları) | Hazır |
+| Ana ekran (sayılar, KVKK uyarısı, öğrenci listesi) | Hazır |
+| Fotoğraf ve onay belgesi yükleme | Sonraki teslim |
+| Haftalık program, günlük çalışma, konu takibi, deneme analizi, görüşmeler, hedefler, ödemeler | Sırayla gelecek |
+| LGS ve KPSS | 2. aşama |
+
+Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
+
+## Kurulum
+
+1. Supabase'de proje açın (bölge: Central EU, Frankfurt).
+2. Supabase › SQL Editor'da `supabase/migrations/` klasöründeki dosyaları ad sırasıyla çalıştırın.
+3. Supabase › Authentication › Users › **Add user** ile koç hesabını oluşturun.
+   Ardından Authentication › Sign In / Providers bölümünde **Allow new users to sign up** seçeneğini kapatın;
+   böylece başka kimse hesap açamaz.
+4. `.env.example` dosyasını `.env.local` olarak kopyalayın ve Supabase › Project Settings › API
+   sayfasındaki adres ve `anon` anahtarıyla doldurun.
+5. `npm install` ve `npm run dev` ile http://localhost:3000 adresinde açın.
+
+## Güvenlik notları
+
+- Erişim kuralları (RLS) her tabloda açıktır: bir koç yalnızca kendi kayıtlarını görür ve yalnızca kendi
+  öğrencisine kayıt bağlayabilir.
+- Öğrenciler silinemez, arşivlenir. Her değişiklik `audit_log` tablosuna yazılır.
+- Deneme netleri veritabanında hesaplanır (oturumun yanlış/doğru kuralına göre); soru sayısı aşılamaz.
+- Özel notlar tarayıcıda şifrelenerek saklanacak (`private_notes`, görüşme modülüyle birlikte).
