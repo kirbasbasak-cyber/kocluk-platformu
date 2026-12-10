@@ -8,7 +8,7 @@ const SEKMELER: { ad: string; yol?: string }[] = [
   { ad: "Haftalık Program", yol: "/program" },
   { ad: "Günlük Çalışma", yol: "/gunluk" },
   { ad: "Deneme Analizleri" },
-  { ad: "Konu Takibi" },
+  { ad: "Konu Takibi", yol: "/konular" },
   { ad: "Görüşme Notları" },
   { ad: "Hedefler" },
   { ad: "Ödeme Geçmişi" },
@@ -26,17 +26,32 @@ export function Bilgi({ etiket, deger }: { etiket: string; deger: React.ReactNod
 export default function ProfilBaslik({ o, aktif }: { o: Ogrenci; aktif: string }) {
   const arsivde = !!o.archived_at;
   const arsivIslemi = arsivDurumu.bind(null, o.id, !arsivde);
+  const etiketler = (
+    <>
+      <span className="etiket bg-[#EAF0FA] text-lacivert">{[o.exam_tracks?.code, o.grade, o.field ? ALANLAR[o.field] : null].filter(Boolean).join(" · ")}</span>
+      <span className={`etiket ${arsivde ? "bg-[#EEF1F5] text-[#3E4C63]" : "bg-[#E7F4EC] text-iyi"}`}>{arsivde ? "Arşivde" : "Aktif"}</span>
+    </>
+  );
+  // Genel Bakış dışındaki sekmelerde başlık küçük: ad ve etiketler.
+  const kucuk = aktif !== "Genel Bakış";
   return (
     <>
       <Link href="/ogrenciler" className="self-start text-sm font-semibold text-lacivert no-underline min-h-7 inline-flex items-center">← Öğrenciler</Link>
 
+      {kucuk ? (
+        <section className="kart flex-row flex-wrap gap-3 items-center py-3">
+          <div className="w-10 h-10 rounded-full bg-lacivert text-white flex items-center justify-center text-sm font-bold shrink-0">{basHarfler(o.full_name)}</div>
+          <Link href={`/ogrenciler/${o.id}`} className="m-0 text-lg font-bold tracking-tight text-metin no-underline">{o.full_name}</Link>
+          {etiketler}
+          {o.target_program && <span className="text-xs text-soluk">Hedef: {o.target_program}</span>}
+        </section>
+      ) : (
       <section className="kart flex-row flex-wrap gap-5 items-start">
         <div className="w-[72px] h-[72px] rounded-full bg-lacivert text-white flex items-center justify-center text-2xl font-bold shrink-0">{basHarfler(o.full_name)}</div>
         <div className="grow basis-64 min-w-0 flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="m-0 text-[26px] font-bold tracking-tight">{o.full_name}</h1>
-            <span className="etiket bg-[#EAF0FA] text-lacivert">{[o.exam_tracks?.code, o.grade, o.field ? ALANLAR[o.field] : null].filter(Boolean).join(" · ")}</span>
-            <span className={`etiket ${arsivde ? "bg-[#EEF1F5] text-[#3E4C63]" : "bg-[#E7F4EC] text-iyi"}`}>{arsivde ? "Arşivde" : "Aktif"}</span>
+            {etiketler}
           </div>
           <div className="grid gap-x-5 gap-y-2.5 grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
             <Bilgi etiket="Hedef" deger={o.target_program ?? "—"} />
@@ -52,6 +67,7 @@ export default function ProfilBaslik({ o, aktif }: { o: Ogrenci; aktif: string }
           <form action={arsivIslemi}><button className="btn">{arsivde ? "Arşivden çıkar" : "Arşivle"}</button></form>
         </div>
       </section>
+      )}
 
       <nav aria-label="Profil sekmeleri" className="flex gap-1 overflow-x-auto border-b border-[#DCE2EB]">
         {SEKMELER.map((s) => s.yol === undefined ? (
