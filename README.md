@@ -4,7 +4,9 @@ Başak Kırbaş Eğitim Koçluğu için öğrenci takip platformu. Tek koç içi
 ileride birden fazla koçu destekleyecek şekilde tasarlandı (her kayıt `coach_id` ile koça bağlı,
 erişim kuralı veritabanında).
 
-**Teknoloji:** Next.js (arayüz) · Supabase (PostgreSQL veritabanı, giriş, dosya deposu) · Cloudflare (yayın)
+**Teknoloji:** Next.js (arayüz) · Supabase (PostgreSQL veritabanı, giriş, dosya deposu) · Cloudflare Workers (yayın; `main` dalına her gönderim otomatik yayınlanır)
+
+**Adres:** https://kocluk-platformu.kirbasbasak.workers.dev
 
 ## Durum
 
@@ -14,8 +16,10 @@ erişim kuralı veritabanında).
 | Öğrenci kaydı, düzenleme, arşivleme | Hazır |
 | Öğrenci profili · Genel Bakış (bilgiler, veli, KVKK onayları) | Hazır |
 | Ana ekran (sayılar, KVKK uyarısı, öğrenci listesi) | Hazır |
-| Fotoğraf ve onay belgesi yükleme | Sonraki teslim |
-| Haftalık program, günlük çalışma, konu takibi, deneme analizi, görüşmeler, hedefler, ödemeler | Sırayla gelecek |
+| Haftalık program (görev ekleme, durum, gerçekleşen değerler, otomatik özet, önceki haftayı kopyalama) | Hazır |
+| YKS 2027 konu listesi (302 konu, başlangıç listesi) | Hazır |
+| Fotoğraf ve onay belgesi yükleme | Sırada |
+| Günlük çalışma, konu takibi, deneme analizi, görüşmeler, hedefler, ödemeler | Sırayla gelecek |
 | LGS ve KPSS | 2. aşama |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
