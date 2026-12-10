@@ -23,7 +23,8 @@ erişim kuralı veritabanında).
 | Konu takibi (durumlar, tekrar planı, tekrar zamanı gelen ve tamamlanmamış konular, ders bazında tamamlanma) | Hazır |
 | Deneme analizi (TYT/AYT/YDT, otomatik net, gelişim grafiği, ders bazında değişim, iki deneme karşılaştırma, hedef net) | Hazır |
 | Görüşme notları (görüşme kayıtları, haftalık değerlendirme, tarayıcıda şifrelenen özel notlar) | Hazır |
-| Hedefler, ödemeler | Sırayla gelecek |
+| Hedefler (kısa/orta/uzun vade; net, puan, sıralama, haftalık soru, günlük süre, eksik konu; güncel değer verilerden kendiliğinden, ilerleme çubuğu ve grafik) | Hazır |
+| Ödemeler | Sırada |
 | LGS ve KPSS | 2. aşama |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.

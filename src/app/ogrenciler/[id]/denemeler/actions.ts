@@ -90,7 +90,7 @@ export async function hedefNetKaydet(ogrenciId: string, sectionId: string, kod: 
     return { hata: (e as Error).message };
   }
   const supabase = await createClient();
-  const { data: mevcut, error: okuma } = await supabase.from("goals").select("id")
+  const { data: mevcut, error: okuma } = await supabase.from("goals").select("id, title, target_value")
     .eq("student_id", ogrenciId).eq("metric", "net").eq("section_id", sectionId)
     .is("subject_id", null).is("achieved_at", null).limit(1).maybeSingle();
   if (okuma) return { hata: "Hedef okunamadı." };
@@ -100,7 +100,11 @@ export async function hedefNetKaydet(ogrenciId: string, sectionId: string, kod: 
       if (error) return { hata: "Hedef kaldırılamadı." };
     }
   } else if (mevcut) {
-    const { error } = await supabase.from("goals").update({ target_value: hedef }).eq("id", mevcut.id);
+    // Hedef cümlesinde eski sayı geçiyorsa yenisiyle değiştirilir ("TYT netini 70 yapmak" → "... 90 ...").
+    const eski = Number(mevcut.target_value).toLocaleString("tr-TR", { maximumFractionDigits: 2, useGrouping: false });
+    const yeni = hedef.toLocaleString("tr-TR", { maximumFractionDigits: 2, useGrouping: false });
+    const title = mevcut.title.replace(new RegExp(`(^|[^\\d,])${eski.replace(",", "\\,")}(?![\\d,])`), `$1${yeni}`);
+    const { error } = await supabase.from("goals").update({ target_value: hedef, title }).eq("id", mevcut.id);
     if (error) return { hata: "Hedef kaydedilemedi." };
   } else {
     const { error } = await supabase.from("goals").insert({
