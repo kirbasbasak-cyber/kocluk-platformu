@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ALANLAR } from "@/lib/tanimlar";
+import { ALANLAR, SINAV_ALANLARI, type Alan } from "@/lib/tanimlar";
 
 export type FormDurumu = { hata?: string };
 
@@ -36,7 +36,9 @@ export async function ogrenciKaydet(_: FormDurumu, f: FormData): Promise<FormDur
 
   const supabase = await createClient();
   const { data: sinav } = await supabase.from("exam_tracks").select("code").eq("id", exam_track_id).single();
-  if (sinav?.code === "YKS" && !field) return { hata: "YKS öğrencisi için alan seçin (Sayısal, Eşit Ağırlık, Sözel, Dil)." };
+  const alanlar = SINAV_ALANLARI[sinav?.code ?? ""];
+  if (alanlar && (!field || !alanlar.secenekler.includes(field as Alan)))
+    return { hata: `${sinav?.code} öğrencisi için ${alanlar.etiket.toLocaleLowerCase("tr")} seçin (${alanlar.secenekler.map((k) => ALANLAR[k]).join(", ")}).` };
 
   const kayit = {
     full_name,
@@ -44,7 +46,7 @@ export async function ogrenciKaydet(_: FormDurumu, f: FormData): Promise<FormDur
     email: metin(f, "email"),
     grade: metin(f, "grade"),
     exam_track_id,
-    field: sinav?.code === "YKS" ? field : null,
+    field: alanlar ? field : null,
     target_program: metin(f, "target_program"),
     target_university: metin(f, "target_university"),
     target_score,

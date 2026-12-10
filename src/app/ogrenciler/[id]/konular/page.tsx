@@ -146,7 +146,7 @@ export default async function KonuTakibi({ params, searchParams }: {
 
       <p className="m-0 text-xs text-soluk">
         Bir konu ilk kez &quot;Tamamlandı&quot; işaretlenince ilk tekrar {ILK_TEKRAR_GUN} gün sonraya planlanır. &quot;Tekrar yapıldı&quot; dedikçe aralık ikiye katlanır (en fazla {EN_UZUN_ARALIK_GUN} gün). Tarihleri elle de değiştirebilirsiniz.
-        Çözülen soru sayısı Günlük Çalışma kayıtlarından gelir. Konu listesi YKS 2027 için başlangıç listesidir.
+        Çözülen soru sayısı Günlük Çalışma kayıtlarından gelir. Konu listesi bir başlangıç listesidir; eksik ya da fazla konu görürseniz bildirin.
         {salt && " Öğrenci arşivde; değişiklik için önce arşivden çıkarın."}
       </p>
     </>

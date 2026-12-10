@@ -1,7 +1,16 @@
 /** Ekranlarda kullanılan sabit etiketler ve tipler. */
 
-export const ALANLAR = { SAY: "Sayısal", EA: "Eşit Ağırlık", SOZ: "Sözel", DIL: "Dil" } as const;
+export const ALANLAR = {
+  SAY: "Sayısal", EA: "Eşit Ağırlık", SOZ: "Sözel", DIL: "Dil",
+  LISANS: "Lisans", ONLISANS: "Ön Lisans", ORTAOGRETIM: "Ortaöğretim", AGRUBU: "Lisans + A Grubu",
+} as const;
 export type Alan = keyof typeof ALANLAR;
+
+/** Sınava göre seçilebilen alanlar (KPSS'de sınav düzeyi). Listede olmayan sınavda alan sorulmaz. */
+export const SINAV_ALANLARI: Record<string, { etiket: string; secenekler: Alan[] }> = {
+  YKS: { etiket: "Alan", secenekler: ["SAY", "EA", "SOZ", "DIL"] },
+  KPSS: { etiket: "KPSS düzeyi", secenekler: ["LISANS", "AGRUBU", "ONLISANS", "ORTAOGRETIM"] },
+};
 
 export const SINIFLAR = ["9. sınıf", "10. sınıf", "11. sınıf", "12. sınıf", "Mezun", "8. sınıf", "7. sınıf", "Lisans", "Ön lisans", "Ortaöğretim"];
 export const GORUSME_SIKLIGI = ["Haftada 1", "Haftada 2", "2 haftada 1", "Ayda 1"];

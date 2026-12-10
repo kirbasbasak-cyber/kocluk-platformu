@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { arsivDurumu } from "@/app/ogrenciler/actions";
+import { netYaz } from "@/lib/deneme";
 import { ALANLAR, basHarfler, sayi, tarih, type Ogrenci } from "@/lib/tanimlar";
 
 // Profil sekmeleri. "yol" olmayanlar sonraki teslimlerde açılacak ve tıklanamaz.
@@ -23,7 +24,8 @@ export function Bilgi({ etiket, deger }: { etiket: string; deger: React.ReactNod
   );
 }
 
-export default function ProfilBaslik({ o, aktif }: { o: Ogrenci; aktif: string }) {
+/** sonNetler: Genel Bakış'ta her oturumun son deneme neti (ör. TYT 64,5). */
+export default function ProfilBaslik({ o, aktif, sonNetler }: { o: Ogrenci; aktif: string; sonNetler?: { kod: string; net: number }[] }) {
   const arsivde = !!o.archived_at;
   const arsivIslemi = arsivDurumu.bind(null, o.id, !arsivde);
   const etiketler = (
@@ -56,8 +58,9 @@ export default function ProfilBaslik({ o, aktif }: { o: Ogrenci; aktif: string }
           <div className="grid gap-x-5 gap-y-2.5 grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
             <Bilgi etiket="Hedef" deger={o.target_program ?? "—"} />
             <Bilgi etiket="Hedef sıralama" deger={sayi(o.target_rank)} />
-            <Bilgi etiket="Mevcut TYT neti" deger="Deneme girilince" />
-            <Bilgi etiket="Mevcut AYT neti" deger="Deneme girilince" />
+            {sonNetler?.length
+              ? sonNetler.map((n) => <Bilgi key={n.kod} etiket={`Son ${n.kod} neti`} deger={netYaz(n.net)} />)
+              : <Bilgi etiket="Son deneme neti" deger="Henüz deneme yok" />}
             <Bilgi etiket="Koçluk başlangıcı" deger={tarih(o.start_date)} />
             <Bilgi etiket="Görüşme sıklığı" deger={o.meeting_frequency ?? "—"} />
           </div>

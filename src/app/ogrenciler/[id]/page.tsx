@@ -6,19 +6,30 @@ import { sayi, tarih, type Ogrenci } from "@/lib/tanimlar";
 export default async function OgrenciProfili({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data, error }, { data: veliler }, { data: onaylar }] = await Promise.all([
+  const [{ data, error }, { data: veliler }, { data: onaylar }, { data: denemeler, error: dHata }] = await Promise.all([
     supabase.from("students").select("*, exam_tracks(code, name)").eq("id", id).maybeSingle(),
     supabase.from("guardians").select("full_name, relation, phone, email").eq("student_id", id),
     supabase.from("consents").select("kind, given_at, given_by").eq("student_id", id),
+    supabase.from("exams").select("section_id, taken_on, sections(code, sort), exam_results!exam_results_exam_id_fkey(net)")
+      .eq("student_id", id).order("taken_on", { ascending: false }).order("created_at", { ascending: false }),
   ]);
   if (error) throw new Error(error.message);
+  if (dHata) throw new Error(dHata.message);
+  // Her oturumun en son denemesinin toplam neti.
+  type D = { section_id: string; sections: { code: string; sort: number } | null; exam_results: { net: number }[] };
+  const sonlar = new Map<string, { kod: string; sira: number; net: number }>();
+  for (const d of (denemeler ?? []) as unknown as D[]) {
+    if (sonlar.has(d.section_id) || !d.sections) continue;
+    sonlar.set(d.section_id, { kod: d.sections.code, sira: d.sections.sort, net: d.exam_results.reduce((t, r) => t + Number(r.net), 0) });
+  }
+  const sonNetler = [...sonlar.values()].sort((a, b) => a.sira - b.sira);
   if (!data) notFound();
   const o = data as Ogrenci;
   const onay = (k: string) => onaylar?.find((x) => x.kind === k);
 
   return (
     <>
-      <ProfilBaslik o={o} aktif="Genel Bakış" />
+      <ProfilBaslik o={o} aktif="Genel Bakış" sonNetler={sonNetler} />
 
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
         <section className="kart">

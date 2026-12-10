@@ -54,7 +54,7 @@ export default function DenemeFormu({ ogrenciId, oturumlar, varsayilan, bugun }:
           </select>
         </label>
         <label className="alan">Deneme adı *
-          <input className="girdi" name="name" required maxLength={120} placeholder="ör. 3D TYT-5" />
+          <input className="girdi" name="name" required maxLength={120} placeholder="ör. Deneme-5" />
         </label>
         <label className="alan">Yayın
           <input className="girdi" name="publisher" maxLength={80} />

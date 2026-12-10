@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { ogrenciKaydet, type FormDurumu } from "@/app/ogrenciler/actions";
-import { ALANLAR, GORUSME_SIKLIGI, SINIFLAR, type Ogrenci } from "@/lib/tanimlar";
+import { ALANLAR, GORUSME_SIKLIGI, SINAV_ALANLARI, SINIFLAR, type Ogrenci } from "@/lib/tanimlar";
 
 type Sinav = { id: string; code: string; name: string };
 type Veli = { full_name: string; relation: string | null; phone: string | null; email: string | null } | null;
@@ -13,7 +13,8 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
 }) {
   const [durum, gonder, bekliyor] = useActionState<FormDurumu, FormData>(ogrenciKaydet, {});
   const [sinavId, setSinavId] = useState(ogrenci?.exam_track_id ?? sinavlar[0]?.id ?? "");
-  const yks = sinavlar.find((s) => s.id === sinavId)?.code === "YKS";
+  const sinavKodu = sinavlar.find((s) => s.id === sinavId)?.code ?? "";
+  const alanlar = SINAV_ALANLARI[sinavKodu];
   const o = ogrenci;
 
   return (
@@ -27,7 +28,7 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
           <label className="alan">Telefon<input className="girdi" name="phone" type="tel" defaultValue={o?.phone ?? ""} /></label>
           <label className="alan">E-posta<input className="girdi" name="email" type="email" defaultValue={o?.email ?? ""} /></label>
           <label className="alan">Sınıf / düzey
-            <select className="girdi" name="grade" defaultValue={o?.grade ?? "12. sınıf"}>
+            <select key={o ? "kayitli" : sinavKodu} className="girdi" name="grade" defaultValue={o?.grade ?? (sinavKodu === "KPSS" ? "Mezun" : "12. sınıf")}>
               {SINIFLAR.map((s) => <option key={s}>{s}</option>)}
             </select>
           </label>
@@ -42,11 +43,12 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
               {sinavlar.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
-          {yks && (
-            <label className="alan">Alan *
-              <select className="girdi" name="field" defaultValue={o?.field ?? ""} required>
+          {alanlar && (
+            <label className="alan">{alanlar.etiket} *
+              <select key={sinavId} className="girdi" name="field" required
+                defaultValue={o?.field && alanlar.secenekler.includes(o.field) ? o.field : ""}>
                 <option value="" disabled>Seçin</option>
-                {Object.entries(ALANLAR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {alanlar.secenekler.map((k) => <option key={k} value={k}>{ALANLAR[k]}</option>)}
               </select>
             </label>
           )}
@@ -55,7 +57,7 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
           <label className="alan">Hedef sıralama<input className="girdi" name="target_rank" inputMode="numeric" defaultValue={o?.target_rank ?? ""} placeholder="Örn. 30000" /></label>
           <label className="alan">Hedef puan<input className="girdi" name="target_score" inputMode="decimal" defaultValue={o?.target_score ?? ""} /></label>
         </div>
-        <p className="m-0 text-xs text-soluk">LGS ve KPSS ikinci aşamada eklenecek; şu an yalnızca YKS 2027 tanımlı.</p>
+        <p className="m-0 text-xs text-soluk">Tanımlı sınavlar: YKS 2027 ve KPSS 2028 (GY-GK ve A Grubu). LGS, ÖABT ve AGS yakında.</p>
       </section>
 
       <section className="kart">
@@ -69,7 +71,7 @@ export default function OgrenciFormu({ sinavlar, ogrenci, veli, onaylar, bugun }
           </label>
         </div>
         <label className="alan">Özel takip notları<textarea className="girdi py-2 min-h-24" name="notes" defaultValue={o?.notes ?? ""} /></label>
-        <p className="m-0 text-xs text-soluk">Koçluk paketi ve ödeme planı, Ödeme Geçmişi modülüyle birlikte eklenecek.</p>
+        <p className="m-0 text-xs text-soluk">Koçluk paketi ve ödeme planı, öğrencinin Ödeme Geçmişi sekmesinden eklenir.</p>
       </section>
 
       <section className="kart">
