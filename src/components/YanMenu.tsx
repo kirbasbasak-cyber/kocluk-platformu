@@ -7,9 +7,10 @@ const MENU = [
   { href: "/", etiket: "Ana ekran" },
   { href: "/ogrenciler", etiket: "Öğrenciler" },
   { href: "/finans", etiket: "Finans" },
+  { href: "/ayarlar", etiket: "Ayarlar" },
 ];
 // Henüz yapılmamış modüller: tıklanamaz, "yakında" olarak gösterilir.
-const YAKINDA = ["Deneme merkezi", "Takvim", "Ayarlar"];
+const YAKINDA = ["Deneme merkezi", "Takvim"];
 
 export default function YanMenu({ cikis }: { cikis: () => Promise<void> }) {
   const yol = usePathname();

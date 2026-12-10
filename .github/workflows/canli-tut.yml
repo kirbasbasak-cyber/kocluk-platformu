@@ -1,0 +1,30 @@
+# Supabase'in ücretsiz planı bir hafta kullanılmayan projeyi uyku moduna alır.
+# Bu iş her gün veritabanına küçük bir yoklama gönderir. Ücretsizdir; hiçbir veriye dokunmaz.
+name: Veritabanını uyanık tut
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # her gün 09:17 (Türkiye)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  yokla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Veritabanını yokla
+        run: |
+          set -a; . ./.env.production; set +a
+          for i in 1 2 3; do
+            sonuc=$(curl -s -X POST "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/rpc/canli_tut" \
+              -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{}')
+            echo "Yanıt: $sonuc"
+            [ "$sonuc" = "true" ] && exit 0
+            sleep 30
+          done
+          echo "Veritabanı yanıt vermedi. Proje uyku moduna geçmiş olabilir." >&2
+          exit 1

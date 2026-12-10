@@ -25,9 +25,17 @@ erişim kuralı veritabanında).
 | Görüşme notları (görüşme kayıtları, haftalık değerlendirme, tarayıcıda şifrelenen özel notlar) | Hazır |
 | Hedefler (kısa/orta/uzun vade; net, puan, sıralama, haftalık soru, günlük süre, eksik konu; güncel değer verilerden kendiliğinden, ilerleme çubuğu ve grafik) | Hazır |
 | Ödeme takibi (paket, taksit planı, tam/kısmi ödeme, gecikme) ve Finans ekranı (aylık tahsilat, beklenen ve gecikmiş ödemeler, biten paketler); ana ekranda geciken ödeme uyarısı | Hazır |
+| Ayarlar: yedek indirme (bütün kayıtlar, JSON) ve öğrenci listesi (Excel/CSV); ana ekranda 7 günü geçen yedek uyarısı | Hazır |
 | LGS ve KPSS | 2. aşama |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
+
+## Ücretsiz plan
+
+Her şey ücretsiz planlarda çalışır (Supabase Free, Cloudflare Workers Free, GitHub Actions).
+- **Yedek:** Supabase Free otomatik yedek almaz. Ayarlar › **Yedek indir** ile haftada bir yedek alınır.
+- **Uyku modu:** Supabase Free, bir hafta kullanılmayan projeyi duraklatır. `.github/workflows/canli-tut.yml`
+  her gün veritabanını yoklar. Proje yine de duraklarsa veriler silinmez; Supabase panelinden **Restore** ile ücretsiz açılır.
 
 ## Kurulum
 

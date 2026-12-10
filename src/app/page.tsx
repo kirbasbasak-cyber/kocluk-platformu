@@ -32,6 +32,11 @@ export default async function AnaEkran() {
     gecikenler.set(g.packages.student_id, k);
   }
 
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: koc } = await supabase.from("coaches").select("last_backup_at").eq("id", user!.id).single();
+  const yedekGunu = koc?.last_backup_at ? Math.floor((Date.now() - new Date(koc.last_backup_at).getTime()) / 86_400_000) : null;
+  const yedekGerekli = ogrenciler.length > 0 && (yedekGunu === null || yedekGunu >= 7);
+
   return (
     <>
       <div>
@@ -44,6 +49,18 @@ export default async function AnaEkran() {
           <div key={e} className="kart gap-1 p-4"><span className="text-[13px] text-soluk">{e}</span><b className="text-[28px]">{n}</b></div>
         ))}
       </div>
+
+      {yedekGerekli && (
+        <section className="kart border-[#F0C27B] bg-[#FFF8EC]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-0 text-base font-semibold text-dikkat">
+              {yedekGunu === null ? "Henüz yedek almadınız" : `Son yedek ${yedekGunu} gün önce alındı`}
+            </h2>
+            <Link href="/ayarlar" className="btn">Yedek al</Link>
+          </div>
+          <p className="m-0 text-sm">Ücretsiz planda otomatik yedek yok. Haftada bir yedek indirmenizi öneririm.</p>
+        </section>
+      )}
 
       {onaysiz.length > 0 && (
         <section className="kart border-[#F0C27B] bg-[#FFF8EC]">
