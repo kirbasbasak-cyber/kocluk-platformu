@@ -7,7 +7,7 @@ const SEKMELER: { ad: string; yol?: string }[] = [
   { ad: "Genel Bakış", yol: "" },
   { ad: "Haftalık Program", yol: "/program" },
   { ad: "Günlük Çalışma", yol: "/gunluk" },
-  { ad: "Deneme Analizleri" },
+  { ad: "Deneme Analizleri", yol: "/denemeler" },
   { ad: "Konu Takibi", yol: "/konular" },
   { ad: "Görüşme Notları" },
   { ad: "Hedefler" },

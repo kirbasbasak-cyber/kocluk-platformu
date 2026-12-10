@@ -21,7 +21,8 @@ erişim kuralı veritabanında).
 | Fotoğraf ve onay belgesi yükleme | Sırada |
 | Günlük çalışma (kayıt, aylık takvim, ders bazında süre grafiği, ay özeti) | Hazır |
 | Konu takibi (durumlar, tekrar planı, tekrar zamanı gelen ve tamamlanmamış konular, ders bazında tamamlanma) | Hazır |
-| Deneme analizi, görüşmeler, hedefler, ödemeler | Sırayla gelecek |
+| Deneme analizi (TYT/AYT/YDT, otomatik net, gelişim grafiği, ders bazında değişim, iki deneme karşılaştırma, hedef net) | Hazır |
+| Görüşmeler, hedefler, ödemeler | Sırayla gelecek |
 | LGS ve KPSS | 2. aşama |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
