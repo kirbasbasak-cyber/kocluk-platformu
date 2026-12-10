@@ -10,7 +10,7 @@ import { gorusmeSil } from "./actions";
 import { bugunTR } from "@/lib/bugun";
 import { GUNLER, gecerliTarih, gunEkle, haftaEtiketi, kisaTarih, pazartesi, sure } from "@/lib/hafta";
 import { DURUMLAR, haftaOzeti, type Gorev } from "@/lib/program";
-import { AJANDA, VERIMLILIK, tarihSaatYaz, type Degerlendirme, type Gorusme, type OzelNot } from "@/lib/gorusme";
+import { VERIMLILIK, tarihSaatYaz, type Degerlendirme, type Gorusme, type OzelNot } from "@/lib/gorusme";
 import type { Ogrenci } from "@/lib/tanimlar";
 
 function Alan({ etiket, metin }: { etiket: string; metin: string | null }) {
@@ -41,7 +41,7 @@ export default async function GorusmeNotlari({ params, searchParams }: {
   const [gorusmeSorgu, degSorgu, planSorgu, notSorgu, dogrulamaSorgu, dersSorgu] = await Promise.all([
     supabase.from("meetings").select("id, starts_at, duration_minutes, topic, student_agenda, academic_review, decisions, next_meeting_at")
       .eq("student_id", id).order("starts_at", { ascending: false }),
-    supabase.from("weekly_reviews").select("id, week_start, agenda_check, efficiency, difficulties, next_week_goals")
+    supabase.from("weekly_reviews").select("id, week_start, efficiency, difficulties, next_week_goals")
       .eq("student_id", id).order("week_start", { ascending: false }).limit(52),
     supabase.from("weekly_plans").select("id, plan_tasks!plan_tasks_plan_id_fkey(*)").eq("student_id", id).eq("week_start", hafta).maybeSingle(),
     supabase.from("private_notes").select("id, ciphertext, iv, salt, kdf_iterations, created_at").eq("student_id", id).order("created_at"),
@@ -70,7 +70,7 @@ export default async function GorusmeNotlari({ params, searchParams }: {
       .filter(([, v]) => v) as [string, string][]).toString();
     return `/ogrenciler/${id}/gorusmeler${s ? `?${s}` : ""}`;
   };
-  const ajandaGecmisi = degerlendirmeler.filter((d) => d.agenda_check).slice(0, 8);
+  const gecmis = degerlendirmeler.slice(0, 8);
 
   return (
     <>
@@ -146,16 +146,15 @@ export default async function GorusmeNotlari({ params, searchParams }: {
 
         <DegerlendirmeFormu ogrenciId={id} hafta={hafta} mevcut={mevcut} />
 
-        {ajandaGecmisi.length > 0 && (
+        {gecmis.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <h3 className="m-0 text-xs font-semibold text-soluk">Ajanda geçmişi</h3>
+            <h3 className="m-0 text-xs font-semibold text-soluk">Değerlendirme geçmişi</h3>
             <ul className="m-0 p-0 list-none flex flex-wrap gap-2">
-              {ajandaGecmisi.map((d) => (
+              {gecmis.map((d) => (
                 <li key={d.id}>
                   <Link href={adres({ hafta: d.week_start })} scroll={false}
-                    className={`etiket no-underline ${AJANDA[d.agenda_check!].sinif} ${d.week_start === hafta ? "ring-2 ring-lacivert" : ""}`}>
-                    {kisaTarih(d.week_start)} haftası · {AJANDA[d.agenda_check!].ad}
-                    {d.efficiency ? ` · verim ${d.efficiency}/5` : ""}
+                    className={`etiket no-underline bg-[#EAF0FA] text-lacivert ${d.week_start === hafta ? "ring-2 ring-lacivert" : ""}`}>
+                    {kisaTarih(d.week_start)} haftası{d.efficiency ? ` · verim ${d.efficiency}/5` : ""}
                   </Link>
                 </li>
               ))}

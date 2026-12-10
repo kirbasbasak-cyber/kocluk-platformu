@@ -22,7 +22,7 @@ erişim kuralı veritabanında).
 | Günlük çalışma (kayıt, aylık takvim, ders bazında süre grafiği, ay özeti) | Hazır |
 | Konu takibi (durumlar, tekrar planı, tekrar zamanı gelen ve tamamlanmamış konular, ders bazında tamamlanma) | Hazır |
 | Deneme analizi (TYT/AYT/YDT, otomatik net, gelişim grafiği, ders bazında değişim, iki deneme karşılaştırma, hedef net) | Hazır |
-| Görüşme notları (görüşme kayıtları, ajanda kontrolü, haftalık değerlendirme, tarayıcıda şifrelenen özel notlar) | Hazır |
+| Görüşme notları (görüşme kayıtları, haftalık değerlendirme, tarayıcıda şifrelenen özel notlar) | Hazır |
 | Hedefler, ödemeler | Sırayla gelecek |
 | LGS ve KPSS | 2. aşama |
 

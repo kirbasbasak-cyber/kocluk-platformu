@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { gecerliTarih, pazartesi } from "@/lib/hafta";
-import { AJANDA, gecerliSaat, trZaman } from "@/lib/gorusme";
+import { gecerliSaat, trZaman } from "@/lib/gorusme";
 
 export type IslemSonucu = { hata?: string; tamam?: string };
 
@@ -17,9 +17,7 @@ function metin(f: FormData, k: string, ad: string, ust = 4000): string | null {
 
 export async function degerlendirmeKaydet(ogrenciId: string, hafta: string, _: IslemSonucu, f: FormData): Promise<IslemSonucu> {
   if (!gecerliTarih(hafta) || pazartesi(hafta) !== hafta) return { hata: "Geçersiz hafta." };
-  const ajanda = String(f.get("agenda_check") ?? "");
   const verim = String(f.get("efficiency") ?? "");
-  if (ajanda && !(ajanda in AJANDA)) return { hata: "Ajanda durumunu seçin." };
   if (verim && !/^[1-5]$/.test(verim)) return { hata: "Verimlilik 1 ile 5 arasında olmalı." };
   let difficulties, next_week_goals;
   try {
@@ -30,7 +28,7 @@ export async function degerlendirmeKaydet(ogrenciId: string, hafta: string, _: I
   }
   const supabase = await createClient();
   const { error } = await supabase.from("weekly_reviews").upsert({
-    student_id: ogrenciId, week_start: hafta, agenda_check: ajanda || null,
+    student_id: ogrenciId, week_start: hafta,
     efficiency: verim ? Number(verim) : null, difficulties, next_week_goals,
   }, { onConflict: "student_id,week_start" });
   if (error) return { hata: "Değerlendirme kaydedilemedi." };

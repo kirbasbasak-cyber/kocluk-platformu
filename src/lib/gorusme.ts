@@ -1,12 +1,5 @@
 /** Görüşme notları ve haftalık değerlendirme: sabitler ve saat yardımcıları. */
 
-export const AJANDA = {
-  getirdi: { ad: "Getirdi", sinif: "bg-[#E7F4EC] text-iyi" },
-  getirmedi: { ad: "Getirmedi", sinif: "bg-[#FDECEC] text-hata" },
-  ogrenci_yok: { ad: "Öğrenci yok", sinif: "bg-[#EEF1F5] text-[#3E4C63]" },
-} as const;
-export type AjandaDurumu = keyof typeof AJANDA;
-
 export const VERIMLILIK = ["Çok düşük", "Düşük", "Orta", "İyi", "Çok iyi"]; // 1–5
 
 export type Gorusme = {
@@ -14,7 +7,7 @@ export type Gorusme = {
   academic_review: string | null; decisions: string | null; next_meeting_at: string | null;
 };
 export type Degerlendirme = {
-  id: string; week_start: string; agenda_check: AjandaDurumu | null; efficiency: number | null;
+  id: string; week_start: string; efficiency: number | null;
   difficulties: string | null; next_week_goals: string | null;
 };
 export type OzelNot = { id: string; ciphertext: string; iv: string; salt: string; kdf_iterations: number; created_at: string };
