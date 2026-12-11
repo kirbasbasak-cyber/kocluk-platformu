@@ -30,6 +30,7 @@ erişim kuralı veritabanında).
 | MEB-AGS 2027: AGS (80 soru, 6 test) ve ÖABT (17 branş, 50 soru); ÖSYM 2026 kılavuzu Tablo-1'e göre dersler ve konular | Hazır |
 | Ana ekran akıllı uyarıları: geçen haftanın programı %70 altında, bu haftanın programı yok, haftalık değerlendirme yapılmamış, 14 gündür deneme yok, planlanan görüşme geçmiş, 7 gün içinde görüşme, tekrar zamanı gelen konular, hedef tarihi geçmiş, ödeme gecikmiş, KVKK onayı eksik; bugünkü ve bu haftaki görüşme sayıları | Hazır |
 | LGS 2027: 90 soru (Türkçe, Matematik, Fen 20; İnkılap, Din, İngilizce 10), net = doğru − yanlış ÷ 3, 8. sınıf ünite listesi | Hazır |
+| Takvim: aylık görünüm; planlı ve yapılan görüşmeler, denemeler, ödeme vadeleri, paket bitişleri, hedef tarihleri; koçun eklediği hatırlatmalar ve sınav tarihleri; 14 günlük ajanda; ana ekranda "Bugün" listesi | Hazır |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
 

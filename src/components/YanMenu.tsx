@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 const MENU = [
   { href: "/", etiket: "Ana ekran" },
   { href: "/ogrenciler", etiket: "Öğrenciler" },
+  { href: "/takvim", etiket: "Takvim" },
   { href: "/finans", etiket: "Finans" },
   { href: "/ayarlar", etiket: "Ayarlar" },
 ];
 // Henüz yapılmamış modüller: tıklanamaz, "yakında" olarak gösterilir.
-const YAKINDA = ["Deneme merkezi", "Takvim"];
+const YAKINDA = ["Deneme merkezi"];
 
 export default function YanMenu({ cikis }: { cikis: () => Promise<void> }) {
   const yol = usePathname();
@@ -23,12 +24,12 @@ export default function YanMenu({ cikis }: { cikis: () => Promise<void> }) {
           <span className="text-xs text-[#B9C6DD] hidden md:inline">Eğitim Koçluğu</span>
         </div>
       </div>
-      <div className="flex gap-1 order-last w-full md:order-none md:flex-col">
+      <div className="flex gap-1 order-last w-full overflow-x-auto md:order-none md:flex-col">
         {MENU.map((m) => {
           const aktif = m.href === "/" ? yol === "/" : yol.startsWith(m.href);
           return (
             <Link key={m.href} href={m.href} aria-current={aktif ? "page" : undefined}
-              className={`flex items-center min-h-10 md:min-h-11 px-3 rounded-lg text-[15px] text-white no-underline ${aktif ? "bg-lacivert-2 font-semibold" : "hover:bg-white/10"}`}>
+              className={`flex items-center whitespace-nowrap min-h-10 md:min-h-11 px-3 rounded-lg text-[15px] text-white no-underline ${aktif ? "bg-lacivert-2 font-semibold" : "hover:bg-white/10"}`}>
               {m.etiket}
             </Link>
           );

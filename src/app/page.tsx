@@ -4,6 +4,8 @@ import { ALANLAR, tarih } from "@/lib/tanimlar";
 import { bugunTR } from "@/lib/bugun";
 import { kalanTutar, para } from "@/lib/odeme";
 import { gunEkle, pazartesi } from "@/lib/hafta";
+import { takvimYukle } from "@/lib/takvimVeri";
+import EtkinlikSatiri from "@/components/EtkinlikSatiri";
 import { uyarilariHesapla, type Uyari, type UyariVerisi } from "@/lib/uyarilar";
 
 const SEVIYE = {
@@ -78,6 +80,22 @@ export default async function AnaEkran() {
   const bugunGorusme = planli.filter((t) => t === bugun).length;
   const haftaGorusme = planli.filter((t) => t >= bugun && t <= gunEkle(buHafta, 6)).length;
 
+  // Bugünün takvimi ve tarihi geçmiş, tamamlanmamış hatırlatmalar.
+  const [{ etkinlikler: bugunTakvim }, eskiHatirlatma] = await Promise.all([
+    takvimYukle(supabase, bugun, bugun),
+    supabase.from("tasks").select("id, student_id, title, due_on, due_time, kind").is("done_at", null).lt("due_on", bugun).order("due_on"),
+  ]);
+  if (eskiHatirlatma.error) throw new Error(eskiHatirlatma.error.message);
+  const adi = new Map(ogrenciler.map((o) => [o.id, o.full_name]));
+  const gecmisHatirlatmalar = (eskiHatirlatma.data ?? [])
+    .filter((h) => !h.student_id || adi.has(h.student_id))
+    .map((h) => ({
+      anahtar: `h${h.id}`, tarih: h.due_on as string, saat: (h.due_time as string | null)?.slice(0, 5), tur: h.kind as "hatirlatma" | "sinav",
+      baslik: h.title as string, hatirlatma: { id: h.id as string, tamam: false },
+      ...(h.student_id ? { ogrenci: adi.get(h.student_id), yol: `/ogrenciler/${h.student_id}` } : {}),
+    }));
+  const bugunListe = bugunTakvim.filter((e) => e.tur !== "yapildi");
+
   const { data: { user } } = await supabase.auth.getUser();
   const { data: koc } = await supabase.from("coaches").select("last_backup_at").eq("id", user!.id).single();
   const yedekGunu = koc?.last_backup_at ? Math.floor((Date.now() - new Date(koc.last_backup_at).getTime()) / 86_400_000) : null;
@@ -110,6 +128,19 @@ export default async function AnaEkran() {
           <p className="m-0 text-sm">Ücretsiz planda otomatik yedek yok. Haftada bir yedek indirmenizi öneririm.</p>
         </section>
       )}
+
+      <section className="kart" aria-labelledby="bugun-baslik">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="bugun-baslik" className="m-0 text-base font-semibold">Bugün</h2>
+          <Link href="/takvim" className="text-sm font-semibold">Takvim →</Link>
+        </div>
+        {bugunListe.length || gecmisHatirlatmalar.length ? (
+          <ul className="m-0 p-0 list-none">
+            {gecmisHatirlatmalar.map((e) => <EtkinlikSatiri key={e.anahtar} e={e} gunGoster />)}
+            {bugunListe.map((e) => <EtkinlikSatiri key={e.anahtar} e={e} />)}
+          </ul>
+        ) : <p className="m-0 text-sm text-soluk">Bugün için görüşme, hatırlatma veya ödeme yok.</p>}
+      </section>
 
       {ogrenciler.length > 0 && (
         <section className="kart" aria-labelledby="uyari-baslik">
