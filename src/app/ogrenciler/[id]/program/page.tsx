@@ -6,6 +6,8 @@ import GorevFormu from "@/components/GorevFormu";
 import { ogrenciDersleri } from "@/lib/dersler";
 import GorevSatiri from "@/components/GorevSatiri";
 import KopyalaDugmesi from "@/components/KopyalaDugmesi";
+import OneriPaneli from "@/components/OneriPaneli";
+import { programOner, type Oneri } from "@/lib/oneri";
 import { bugunTR } from "@/lib/bugun";
 import { GUNLER, gecerliTarih, gunEkle, haftaEtiketi, kisaTarih, pazartesi, sure } from "@/lib/hafta";
 import { haftaOzeti, type Gorev } from "@/lib/program";
@@ -22,10 +24,10 @@ function Ozet({ etiket, deger, alt }: { etiket: string; deger: string; alt?: str
 }
 
 export default async function HaftalikProgram({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ hafta?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ hafta?: string; oneri?: string }>;
 }) {
   const { id } = await params;
-  const { hafta: istenen } = await searchParams;
+  const { hafta: istenen, oneri: oneriIstendi } = await searchParams;
   const bugun = bugunTR();
   const buHafta = pazartesi(bugun);
   const hafta = gecerliTarih(istenen) ? pazartesi(istenen) : buHafta;
@@ -50,9 +52,38 @@ export default async function HaftalikProgram({ params, searchParams }: {
     gorevler = r.data as Gorev[];
   }
 
+  const bugunIndeksi = hafta === buHafta ? (new Date(`${bugun}T00:00:00Z`).getUTCDay() + 6) % 7 : 0;
+  // Tek tıkla öneri: yalnızca bu hafta ve sonrası, arşivde olmayan öğrenci için
+  const oneriAcik = !o.archived_at && hafta >= buHafta;
+  let oneri: Oneri | null = null;
+  if (oneriAcik && oneriIstendi === "1") {
+    const [konular, gecmis, calisma, hedefler] = await Promise.all([
+      supabase.from("student_topics").select("topic_id, status, next_review_on").eq("student_id", id),
+      supabase.from("weekly_plans").select("week_start, plan_tasks!plan_tasks_plan_id_fkey(*)").eq("student_id", id)
+        .gte("week_start", gunEkle(hafta, -21)).lt("week_start", hafta).order("week_start", { ascending: false }),
+      supabase.from("study_logs").select("minutes").eq("student_id", id).gte("studied_on", gunEkle(hafta, -14)).lt("studied_on", hafta),
+      supabase.from("goals").select("metric, target_value").eq("student_id", id).is("achieved_at", null).in("metric", ["haftalik_soru", "gunluk_sure"]),
+    ]);
+    for (const r of [konular, gecmis, calisma, hedefler]) if (r.error) throw new Error(r.error.message);
+    const hedef = (m: string) => {
+      const v = (hedefler.data ?? []).filter((h) => h.metric === m).map((h) => Number(h.target_value));
+      return v.length ? Math.max(...v) : null;
+    };
+    oneri = programOner({
+      hafta,
+      dersler: secenekler,
+      konuDurumlari: konular.data ?? [],
+      gecmis: (gecmis.data ?? []).map((p) => ({ hafta: p.week_start as string, gorevler: (p.plan_tasks ?? []) as Gorev[] })),
+      son14GunDk: (calisma.data ?? []).reduce((t, x) => t + x.minutes, 0),
+      mevcut: gorevler,
+      hedefHaftalikSoru: hedef("haftalik_soru"),
+      hedefGunlukDk: hedef("gunluk_sure"),
+      ilkGun: hafta === buHafta ? bugunIndeksi : 0,
+    });
+  }
+
   const s = haftaOzeti(gorevler);
   const adres = (h: string) => `/ogrenciler/${id}/program${h === buHafta ? "" : `?hafta=${h}`}`;
-  const bugunIndeksi = hafta === buHafta ? (new Date(`${bugun}T00:00:00Z`).getUTCDay() + 6) % 7 : 0;
 
   return (
     <>
@@ -83,8 +114,19 @@ export default async function HaftalikProgram({ params, searchParams }: {
         <p className="kart m-0 text-sm">Öğrenci arşivde. Programı görüntüleyebilirsiniz; yeni görev eklemek için önce arşivden çıkarın.</p>
       ) : (
         <>
+          {oneri ? (
+            <OneriPaneli
+              ogrenciId={id} hafta={hafta} gorevler={oneri.gorevler} kapasite={oneri.kapasite} aciklama={oneri.aciklama}
+              dersAdi={Object.fromEntries(dersAdi)} konuAdi={Object.fromEntries(konuAdi)} geriAdres={adres(hafta)}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              {oneriAcik && <Link className="btn btn-ana" href={`/ogrenciler/${id}/program?hafta=${hafta}&oneri=1`}>Program öner</Link>}
+              {gorevler.length === 0 && oncekiPlan.data && <KopyalaDugmesi ogrenciId={id} hafta={hafta} />}
+              {oneriAcik && <span className="text-xs text-soluk">Öneri; geçen haftadan kalanlara, tekrar zamanı gelen, eksik ve sıradaki konulara ve son haftalarda gerçekleşen çalışma süresine göre hazırlanır. Siz onaylamadan kaydedilmez.</span>}
+            </div>
+          )}
           <GorevFormu ogrenciId={id} hafta={hafta} dersler={secenekler} varsayilanGun={bugunIndeksi} />
-          {gorevler.length === 0 && oncekiPlan.data && <KopyalaDugmesi ogrenciId={id} hafta={hafta} />}
         </>
       )}
 
@@ -116,7 +158,6 @@ export default async function HaftalikProgram({ params, searchParams }: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-soluk">
-        <button className="btn" disabled title="Sonraki aşamada">Gelecek hafta için program öner · yakında</button>
         <span>Gerçekleşen süre ve soru: tamamlanan görevde hedefin tamamı, kısmen yapılanda yarısı sayılır; gerçek değeri görevin altına yazabilirsiniz. Gerçekleşme oranında tamamlanan görev 1, kısmen yapılan 0,5 sayılır.</span>
       </div>
     </>

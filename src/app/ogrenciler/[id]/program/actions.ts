@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { gecerliTarih, gunEkle, pazartesi } from "@/lib/hafta";
 import { DURUMLAR, type GorevDurumu } from "@/lib/program";
+import { ogrenciDersleri } from "@/lib/dersler";
+import type { Ogrenci } from "@/lib/tanimlar";
 
 export type IslemSonucu = { hata?: string; tamam?: string };
 
@@ -112,4 +114,51 @@ export async function oncekiHaftayiKopyala(ogrenciId: string, hafta: string): Pr
   }
   yenile(ogrenciId);
   return { tamam: `${gorevler.length} görev kopyalandı.` };
+}
+
+export type OneriSatiri = {
+  day_index: number; subject_id: string | null; topic_id: string | null; description: string;
+  target_minutes: number; target_questions: number; is_review: boolean;
+};
+
+/** Koçun seçip düzenlediği öneri görevlerini haftaya ekler. */
+export async function oneriyiEkle(ogrenciId: string, hafta: string, satirlar: OneriSatiri[]): Promise<IslemSonucu> {
+  if (!gecerliTarih(hafta) || pazartesi(hafta) !== hafta) return { hata: "Geçersiz hafta." };
+  if (!Array.isArray(satirlar) || !satirlar.length) return { hata: "En az bir görev seçin." };
+  if (satirlar.length > 40) return { hata: "Bir seferde en fazla 40 görev eklenebilir." };
+
+  const supabase = await createClient();
+  const { data: o } = await supabase.from("students").select("*").eq("id", ogrenciId).maybeSingle();
+  if (!o) return { hata: "Öğrenci bulunamadı." };
+  if (o.archived_at) return { hata: "Öğrenci arşivde." };
+  const { secenekler } = await ogrenciDersleri(supabase, o as Ogrenci);
+  const dersKonulari = new Map(secenekler.map((d) => [d.id, new Set(d.konular.map((k) => k.id))]));
+
+  const temiz: OneriSatiri[] = [];
+  for (const [i, s] of satirlar.entries()) {
+    const no = `${i + 1}. görev`;
+    const description = String(s.description ?? "").trim();
+    if (!Number.isInteger(s.day_index) || s.day_index < 0 || s.day_index > 6) return { hata: `${no}: gün geçersiz.` };
+    if (!description || description.length > 200) return { hata: `${no}: yapılacak çalışma 1–200 karakter olmalı.` };
+    for (const n of [s.target_minutes, s.target_questions])
+      if (!Number.isInteger(n) || n < 0 || n > 10000) return { hata: `${no}: süre ve soru 0 veya pozitif tam sayı olmalı.` };
+    if (!s.target_minutes && !s.target_questions) return { hata: `${no}: süre veya sorudan en az biri girilmeli.` };
+    if (s.subject_id && !dersKonulari.has(s.subject_id)) return { hata: `${no}: ders bu öğrencinin sınavına ait değil.` };
+    if (s.topic_id && (!s.subject_id || !dersKonulari.get(s.subject_id)!.has(s.topic_id))) return { hata: `${no}: konu derse ait değil.` };
+    temiz.push({ day_index: s.day_index, subject_id: s.subject_id || null, topic_id: s.topic_id || null, description,
+      target_minutes: s.target_minutes, target_questions: s.target_questions, is_review: !!s.is_review });
+  }
+
+  try {
+    const plan_id = await planId(supabase, ogrenciId, hafta);
+    const { data: var_ } = await supabase.from("plan_tasks").select("day_index").eq("plan_id", plan_id);
+    const sira = Array(7).fill(0) as number[];
+    for (const v of var_ ?? []) sira[v.day_index]++;
+    const { error } = await supabase.from("plan_tasks").insert(temiz.map((s) => ({ ...s, plan_id, sort: sira[s.day_index]++ })));
+    if (error) return { hata: "Görevler kaydedilemedi." };
+  } catch (e) {
+    return { hata: (e as Error).message };
+  }
+  yenile(ogrenciId);
+  return { tamam: `${temiz.length} görev programa eklendi.` };
 }
