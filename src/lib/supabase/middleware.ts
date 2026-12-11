@@ -30,7 +30,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   };
   if (!user) return yolEslesir(yol, ACIK_YOLLAR) ? response : git("/giris");
-  if (yol.startsWith("/davet")) return response;
+  if (yol.startsWith("/davet") || yol.startsWith("/sifre-sifirla")) return response;
 
   // Öğrenci yalnızca kendi paneline girer; koç öğrenci paneline girmez.
   const ogrenci = user.app_metadata?.role === OGRENCI_ROLU;

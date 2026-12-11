@@ -23,6 +23,7 @@ export default function GirisFormu({ davetGecersiz }: { davetGecersiz: boolean }
         {davetGecersiz && !durum.hata && <p role="alert" className="m-0 text-sm font-semibold text-hata">Bu bağlantı geçersiz veya süresi dolmuş. Koçundan yeni bir bağlantı iste; şifreni daha önce belirlediysen aşağıdan giriş yapabilirsin.</p>}
         {durum.hata && <p role="alert" className="m-0 text-sm font-semibold text-hata">{durum.hata}</p>}
         <button className="btn-ana" disabled={bekliyor}>{bekliyor ? "Giriş yapılıyor…" : "Giriş yap"}</button>
+        <a href="/sifre-sifirla" className="text-sm text-soluk text-center no-underline hover:underline">Şifremi unuttum</a>
       </form>
     </main>
   );

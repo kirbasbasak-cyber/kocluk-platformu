@@ -4,7 +4,7 @@ export const OGRENCI_ANA = "/ben";
 /** Öğrencinin açabildiği yollar. */
 export const OGRENCI_YOLLARI = ["/ben", "/sifre-belirle"];
 /** Giriş yapmadan açılabilen yollar. */
-export const ACIK_YOLLAR = ["/giris", "/davet"];
+export const ACIK_YOLLAR = ["/giris", "/davet", "/sifre-sifirla"];
 
 export const yolEslesir = (yol: string, liste: string[]) => liste.some((p) => yol === p || yol.startsWith(p + "/"));
 
