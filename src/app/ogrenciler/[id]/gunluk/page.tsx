@@ -54,6 +54,7 @@ export default async function GunlukCalisma({ params, searchParams }: {
     ogrenciDersleri(supabase, o),
   ]);
   if (kayitSorgu.error) throw new Error(kayitSorgu.error.message);
+  const ogrenciHesabi = (o as { user_id?: string | null }).user_id ?? null;
   const kayitlar = kayitSorgu.data as CalismaKaydi[];
 
   // Gün ve ders bazında toplamlar.
@@ -168,7 +169,7 @@ export default async function GunlukCalisma({ params, searchParams }: {
                 <li key={k.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 border-t border-cizgi first:border-t-0">
                   <div className="grow basis-48 min-w-0">
                     <b className="text-sm font-semibold">{k.subject_id ? dersAdi.get(k.subject_id) ?? "Ders" : "Genel"}</b>
-                    <span className="block text-xs text-soluk">{[k.topic_id ? konuAdi.get(k.topic_id) : null, TURLER[k.kind]].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-xs text-soluk">{[k.topic_id ? konuAdi.get(k.topic_id) : null, TURLER[k.kind], ogrenciHesabi && (k as { created_by?: string }).created_by === ogrenciHesabi ? "öğrenci girdi" : null].filter(Boolean).join(" · ")}</span>
                   </div>
                   <dl className="m-0 flex gap-4 text-sm">
                     <div><dt className="text-[11px] text-soluk">Süre</dt><dd className="m-0 font-semibold">{k.minutes ? sure(k.minutes) : "—"}</dd></div>

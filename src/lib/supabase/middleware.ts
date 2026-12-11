@@ -1,7 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-const ACIK_YOLLAR = ["/giris"];
+import { ACIK_YOLLAR, OGRENCI_ANA, OGRENCI_ROLU, OGRENCI_YOLLARI, yolEslesir } from "@/lib/ogrenciGirisi";
 
 /** Her istekte oturumu yeniler; giriş yapılmamışsa giriş sayfasına yönlendirir. */
 export async function updateSession(request: NextRequest) {
@@ -23,17 +22,20 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const acik = ACIK_YOLLAR.some((p) => request.nextUrl.pathname.startsWith(p));
-  if (!user && !acik) {
+  const yol = request.nextUrl.pathname;
+  const git = (hedef: string) => {
     const url = request.nextUrl.clone();
-    url.pathname = "/giris";
+    url.pathname = hedef;
     url.search = "";
     return NextResponse.redirect(url);
-  }
-  if (user && request.nextUrl.pathname === "/giris") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return NextResponse.redirect(url);
-  }
+  };
+  if (!user) return yolEslesir(yol, ACIK_YOLLAR) ? response : git("/giris");
+  if (yol.startsWith("/davet")) return response;
+
+  // Öğrenci yalnızca kendi paneline girer; koç öğrenci paneline girmez.
+  const ogrenci = user.app_metadata?.role === OGRENCI_ROLU;
+  if (ogrenci && !yolEslesir(yol, OGRENCI_YOLLARI)) return git(OGRENCI_ANA);
+  if (!ogrenci && yolEslesir(yol, OGRENCI_YOLLARI)) return git("/");
+  if (yol === "/giris") return git(ogrenci ? OGRENCI_ANA : "/");
   return response;
 }

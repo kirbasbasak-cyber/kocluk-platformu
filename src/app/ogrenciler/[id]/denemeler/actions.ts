@@ -36,7 +36,12 @@ export async function denemeEkle(ogrenciId: string, _: IslemSonucu, f: FormData)
   if (taken_on > bugunTR()) return { hata: "İleri bir tarihe deneme girilemez." };
 
   const supabase = await createClient();
-  const { data: ogr } = await supabase.from("students").select("exam_track_id").eq("id", ogrenciId).maybeSingle();
+  // Koç öğrenci kartını okur; öğrenci kendi kartını yalnızca ogrenci_profilim ile görebilir.
+  let ogr: { exam_track_id: string } | null = (await supabase.from("students").select("exam_track_id").eq("id", ogrenciId).maybeSingle()).data;
+  if (!ogr) {
+    const { data: ben } = await supabase.rpc("ogrenci_profilim");
+    ogr = ((ben ?? []) as { id: string; exam_track_id: string }[]).find((x) => x.id === ogrenciId) ?? null;
+  }
   if (!ogr) return { hata: "Öğrenci bulunamadı." };
   const { data: dersler, error: dersHata } = await supabase
     .from("subjects").select("id, name, question_count, sections!inner(id, exam_track_id)")
@@ -70,14 +75,17 @@ export async function denemeEkle(ogrenciId: string, _: IslemSonucu, f: FormData)
   });
   if (error) return { hata: "Deneme kaydedilemedi. " + (error.message.includes("geçemez") ? error.message : "") };
   revalidatePath(yol(ogrenciId));
+  revalidatePath("/ben", "layout");
   return { tamam: "Deneme kaydedildi." };
 }
 
 export async function denemeSil(ogrenciId: string, denemeId: string): Promise<IslemSonucu> {
   const supabase = await createClient();
-  const { error } = await supabase.from("exams").delete().eq("id", denemeId).eq("student_id", ogrenciId);
+  const { data: silinen, error } = await supabase.from("exams").delete().eq("id", denemeId).eq("student_id", ogrenciId).select("id");
   if (error) return { hata: "Deneme silinemedi." };
+  if (!silinen?.length) return { hata: "Bu denemeyi silemezsiniz (yalnızca kendi girdiğiniz kayıtlar silinebilir)." };
   revalidatePath(yol(ogrenciId));
+  revalidatePath("/ben", "layout");
   return {};
 }
 
@@ -114,5 +122,6 @@ export async function hedefNetKaydet(ogrenciId: string, sectionId: string, kod: 
     if (error) return { hata: "Hedef kaydedilemedi." };
   }
   revalidatePath(yol(ogrenciId));
+  revalidatePath("/ben", "layout");
   return { tamam: "Kaydedildi." };
 }

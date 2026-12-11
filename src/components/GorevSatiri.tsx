@@ -7,7 +7,9 @@ import { sure } from "@/lib/hafta";
 
 const tamSayiVeyaBos = (v: string) => (v.trim() === "" ? null : Number(v));
 
-export default function GorevSatiri({ ogrenciId, g, ders, konu }: { ogrenciId: string; g: Gorev; ders: string; konu: string | null }) {
+export default function GorevSatiri({ ogrenciId, g, ders, konu, silinebilir = true }: {
+  ogrenciId: string; g: Gorev; ders: string; konu: string | null; silinebilir?: boolean;
+}) {
   const [bekliyor, baslat] = useTransition();
   const [hata, setHata] = useState("");
   const [dk, setDk] = useState(g.actual_minutes?.toString() ?? "");
@@ -50,12 +52,12 @@ export default function GorevSatiri({ ogrenciId, g, ders, konu }: { ogrenciId: s
         >
           {Object.entries(DURUMLAR).map(([k, v]) => <option key={k} value={k}>{v.ad}</option>)}
         </select>
-        <button
+        {silinebilir && <button
           type="button"
           className="ml-auto text-xs text-soluk hover:text-hata bg-transparent border-0 cursor-pointer min-h-9 px-1"
           disabled={bekliyor}
           onClick={() => { if (confirm("Bu görev silinsin mi?")) baslat(async () => { const r = await gorevSil(ogrenciId, g.id); if (r.hata) setHata(r.hata); }); }}
-        >Sil</button>
+        >Sil</button>}
       </div>
       {gercekGirilir && (
         <div className="flex flex-wrap gap-2 items-end">

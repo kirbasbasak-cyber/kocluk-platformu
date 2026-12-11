@@ -32,6 +32,7 @@ erişim kuralı veritabanında).
 | LGS 2027: 90 soru (Türkçe, Matematik, Fen 20; İnkılap, Din, İngilizce 10), net = doğru − yanlış ÷ 3, 8. sınıf ünite listesi | Hazır |
 | Takvim: aylık görünüm; planlı ve yapılan görüşmeler, denemeler, ödeme vadeleri, paket bitişleri, hedef tarihleri; koçun eklediği hatırlatmalar ve sınav tarihleri; 14 günlük ajanda; ana ekranda "Bugün" listesi | Hazır |
 | Tek tıkla haftalık program önerisi: geçen haftadan kalanlar, tekrar zamanı gelen, eksik, çalışılan ve sıradaki konular; haftalık süre son haftalarda gerçekleşen çalışmadan, soru sayısı haftalık soru hedefinden hesaplanır; koç seçip düzenlemeden kaydedilmez | Hazır |
+| Öğrenci girişi: koç davet bağlantısı oluşturur (24 saat, tek kullanımlık; WhatsApp ile gönderilir), öğrenci şifresini belirler. Öğrenci yalnızca kendi programını işaretler, çalışma ve deneme girer, hedeflerini görür; görüşmeler, özel notlar, ödemeler, veli/onay bilgileri ve koçun öğrenci notları veritabanı düzeyinde kapalıdır. KVKK: aydınlatma + veli açık rızası (18 yaş altı) veya öğrenci açık rızası (18+) kayıtlı değilse davet oluşturulmaz | Hazır |
 
 Veritabanı şeması bütün MVP tablolarını şimdiden içerir: `supabase/migrations/`.
 

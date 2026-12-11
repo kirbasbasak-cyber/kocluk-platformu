@@ -47,7 +47,7 @@ export default async function DenemeAnalizleri({ params, searchParams }: {
     supabase.from("subjects").select("id, name, question_count, fields, sort, section_id")
       .in("section_id", tumOturumlar.map((s) => s.id)).order("sort"),
     supabase.from("exams")
-      .select("id, section_id, name, publisher, taken_on, score, rank, exam_results!exam_results_exam_id_fkey(subject_id, correct, wrong, blank, net)")
+      .select("id, section_id, name, publisher, taken_on, score, rank, created_by, exam_results!exam_results_exam_id_fkey(subject_id, correct, wrong, blank, net)")
       .eq("student_id", id).order("taken_on").order("created_at"),
     supabase.from("goals").select("section_id, target_value")
       .eq("student_id", id).eq("metric", "net").is("subject_id", null).is("achieved_at", null),
@@ -288,7 +288,7 @@ export default async function DenemeAnalizleri({ params, searchParams }: {
                 <li key={d.id} className="border-t border-cizgi first:border-t-0 py-2.5">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <div className="grow min-w-40">
-                      <b className="text-sm">{d.name}</b>
+                      <b className="text-sm">{d.name}</b>{(o as { user_id?: string | null }).user_id && (d as { created_by?: string }).created_by === (o as { user_id?: string | null }).user_id && <span className="etiket ml-1">öğrenci girdi</span>}
                       <span className="block text-xs text-soluk">{tarihYaz(d.taken_on)}{d.publisher ? ` · ${d.publisher}` : ""}</span>
                     </div>
                     <span className="text-sm tabular-nums"><b>{netYaz(toplamNet(d))}</b> net</span>

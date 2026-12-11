@@ -9,7 +9,10 @@ import type { Ogrenci } from "@/lib/tanimlar";
 
 export type IslemSonucu = { hata?: string; tamam?: string };
 
-const yenile = (ogrenciId: string) => revalidatePath(`/ogrenciler/${ogrenciId}/program`);
+const yenile = (ogrenciId: string) => {
+  revalidatePath(`/ogrenciler/${ogrenciId}/program`);
+  revalidatePath("/ben", "layout");
+};
 
 function sayiAl(f: FormData, k: string, ad: string): number {
   const v = String(f.get(k) ?? "").trim();

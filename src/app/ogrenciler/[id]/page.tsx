@@ -2,6 +2,26 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ProfilBaslik, { Bilgi } from "@/components/ProfilBaslik";
 import { sayi, tarih, type Ogrenci } from "@/lib/tanimlar";
+import OgrenciGirisKarti from "@/components/OgrenciGirisKarti";
+import { yoneticiBaglantisi } from "@/lib/supabase/admin";
+
+/** Öğrenci hesabının durumu (yönetici bağlantısıyla; yalnızca koçun kendi öğrencisi için çağrılır). */
+async function girisDurumu(userId: string | null) {
+  if (!userId) return { durum: "kapali" as const, eposta: null, sonGiris: null };
+  try {
+    const { data } = await yoneticiBaglantisi().auth.admin.getUserById(userId);
+    const u = data.user;
+    if (!u) return { durum: "kapali" as const, eposta: null, sonGiris: null };
+    const sonGiris = u.last_sign_in_at
+      ? new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(u.last_sign_in_at))
+      : null;
+    // Şifre belirleme bağlantısı açılınca da oturum açılır; şifre belirlenmişse hesap aktiftir.
+    const aktif = !!u.user_metadata?.sifre_belirlendi;
+    return { durum: aktif ? ("aktif" as const) : ("bekliyor" as const), eposta: u.email ?? null, sonGiris };
+  } catch {
+    return { durum: "bekliyor" as const, eposta: null, sonGiris: null };
+  }
+}
 
 export default async function OgrenciProfili({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,6 +46,7 @@ export default async function OgrenciProfili({ params }: { params: Promise<{ id:
   if (!data) notFound();
   const o = data as Ogrenci;
   const onay = (k: string) => onaylar?.find((x) => x.kind === k);
+  const giris = await girisDurumu((data as { user_id?: string | null }).user_id ?? null);
 
   return (
     <>
@@ -51,7 +72,7 @@ export default async function OgrenciProfili({ params }: { params: Promise<{ id:
         </section>
         <section className="kart">
           <h2 className="m-0 text-base font-semibold">KVKK onayları</h2>
-          {[["aydinlatma", "Aydınlatma metni"], ["veli_acik_riza", "Veli açık rızası"]].map(([k, ad]) => {
+          {[["aydinlatma", "Aydınlatma metni"], ["veli_acik_riza", "Veli açık rızası"], ...(onay("ogrenci_acik_riza") ? [["ogrenci_acik_riza", "Öğrenci açık rızası (18+)"]] : [])].map(([k, ad]) => {
             const x = onay(k);
             return <Bilgi key={k} etiket={ad} deger={x ? <span className="text-iyi">{tarih(x.given_at)} · {x.given_by}</span> : <span className="text-dikkat">Eksik</span>} />;
           })}
@@ -64,7 +85,10 @@ export default async function OgrenciProfili({ params }: { params: Promise<{ id:
           <p className="m-0 text-sm whitespace-pre-wrap leading-relaxed">{o.notes}</p>
         </section>
       )}
-      <p className="m-0 text-xs text-soluk">Gelişim merkezi ve net grafikleri, Deneme Analizleri modülüyle birlikte bu sekmeye gelecek.</p>
+      <OgrenciGirisKarti
+        ogrenciId={o.id} ad={o.full_name} durum={giris.durum} hesapEposta={giris.eposta} sonGiris={giris.sonGiris}
+        rizaGerekli={!onay("veli_acik_riza") && !onay("ogrenci_acik_riza")} arsivde={!!o.archived_at}
+      />
     </>
   );
 }

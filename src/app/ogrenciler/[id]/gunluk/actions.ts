@@ -48,13 +48,16 @@ export async function calismaEkle(ogrenciId: string, _: IslemSonucu, f: FormData
   });
   if (error) return { hata: "Kayıt eklenemedi." };
   revalidatePath(`/ogrenciler/${ogrenciId}/gunluk`);
+  revalidatePath("/ben", "layout");
   return { tamam: "Çalışma kaydedildi." };
 }
 
 export async function calismaSil(ogrenciId: string, kayitId: string): Promise<IslemSonucu> {
   const supabase = await createClient();
-  const { error } = await supabase.from("study_logs").delete().eq("id", kayitId);
+  const { data: silinen, error } = await supabase.from("study_logs").delete().eq("id", kayitId).select("id");
   if (error) return { hata: "Kayıt silinemedi." };
+  if (!silinen?.length) return { hata: "Bu kaydı silemezsiniz (yalnızca kendi girdiğiniz kayıtlar silinebilir)." };
   revalidatePath(`/ogrenciler/${ogrenciId}/gunluk`);
+  revalidatePath("/ben", "layout");
   return {};
 }
