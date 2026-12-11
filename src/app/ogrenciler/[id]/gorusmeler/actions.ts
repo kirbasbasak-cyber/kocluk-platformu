@@ -97,6 +97,20 @@ export async function ozelNotEkle(ogrenciId: string, not: { ciphertext: string; 
   return { tamam: "Not şifrelenip kaydedildi." };
 }
 
+export async function ozelNotGuncelle(ogrenciId: string, notId: string, not: { ciphertext: string; iv: string; salt: string; kdf_iterations: number }): Promise<IslemSonucu> {
+  const { ciphertext, iv, salt, kdf_iterations } = not;
+  if (![ciphertext, iv, salt].every((s) => typeof s === "string" && B64.test(s))) return { hata: "Not şifrelenemedi." };
+  if (ciphertext.length > 20000) return { hata: "Not çok uzun." };
+  if (!Number.isInteger(kdf_iterations) || kdf_iterations < 100000 || kdf_iterations > 5_000_000) return { hata: "Not şifrelenemedi." };
+  const supabase = await createClient();
+  const { data: degisen, error } = await supabase.from("private_notes")
+    .update({ ciphertext, iv, salt, kdf_iterations }).eq("id", notId).eq("student_id", ogrenciId).select("id");
+  if (error) return { hata: "Not güncellenemedi." };
+  if (!degisen?.length) return { hata: "Bu notu düzenleyemezsiniz." };
+  revalidatePath(yol(ogrenciId));
+  return { tamam: "Not güncellendi." };
+}
+
 export async function ozelNotSil(ogrenciId: string, notId: string): Promise<IslemSonucu> {
   const supabase = await createClient();
   const { error } = await supabase.from("private_notes").delete().eq("id", notId).eq("student_id", ogrenciId);

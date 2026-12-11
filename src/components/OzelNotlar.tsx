@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { ozelNotEkle, ozelNotSil } from "@/app/ogrenciler/[id]/gorusmeler/actions";
+import { ozelNotEkle, ozelNotGuncelle, ozelNotSil } from "@/app/ogrenciler/[id]/gorusmeler/actions";
 import { YINELEME, anahtarTuret, coz, rastgeleTuz, sifrele } from "@/lib/sifre";
 import { tarihSaatYaz, type OzelNot } from "@/lib/gorusme";
 
@@ -18,6 +18,8 @@ export default function OzelNotlar({ ogrenciId, notlar, dogrulama }: { ogrenciId
   const [hata, setHata] = useState("");
   const [mesaj, setMesaj] = useState("");
   const [yeni, setYeni] = useState("");
+  const [duzenId, setDuzenId] = useState<string | null>(null);
+  const [duzenMetin, setDuzenMetin] = useState("");
   const [bekliyor, baslat] = useTransition();
   const [aciliyor, setAciliyor] = useState(false);
   const ilkKurulum = !dogrulama;
@@ -72,6 +74,16 @@ export default function OzelNotlar({ ogrenciId, notlar, dogrulama }: { ogrenciId
     });
   }
 
+  function duzenlemeyiKaydet() {
+    if (!acik || duzenId == null || !duzenMetin.trim()) return;
+    setHata(""); setMesaj("");
+    baslat(async () => {
+      const { ciphertext, iv } = await sifrele(duzenMetin.trim(), acik.anahtar);
+      const r = await ozelNotGuncelle(ogrenciId, duzenId, { ciphertext, iv, salt: acik.tuz, kdf_iterations: acik.yineleme });
+      if (r.hata) setHata(r.hata); else { setDuzenId(null); setMesaj(r.tamam ?? ""); }
+    });
+  }
+
   return (
     <section className="kart border-cizgi-koyu" aria-labelledby="ozel-baslik">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -107,14 +119,31 @@ export default function OzelNotlar({ ogrenciId, notlar, dogrulama }: { ogrenciId
                 <li key={n.id} className="border-t border-cizgi first:border-t-0 py-2.5 flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-soluk">{tarihSaatYaz(n.created_at, false)}</span>
-                    <button type="button" aria-label="Özel notu sil"
-                      className="text-xs text-soluk hover:text-hata bg-transparent border-0 cursor-pointer min-h-9 px-1"
-                      onClick={() => {
-                        if (!confirm("Bu özel not silinsin mi? Geri alınamaz.")) return;
-                        baslat(async () => { const r = await ozelNotSil(ogrenciId, n.id); if (r.hata) setHata(r.hata); });
-                      }}>Sil</button>
+                    {duzenId !== n.id && (
+                      <span className="flex items-center gap-2">
+                        {cozulmus[n.id] != null && (
+                          <button type="button"
+                            className="text-xs text-soluk hover:text-lacivert bg-transparent border-0 cursor-pointer min-h-9 px-1"
+                            onClick={() => { setDuzenId(n.id); setDuzenMetin(cozulmus[n.id] ?? ""); setHata(""); setMesaj(""); }}>Düzenle</button>
+                        )}
+                        <button type="button" aria-label="Özel notu sil"
+                          className="text-xs text-soluk hover:text-hata bg-transparent border-0 cursor-pointer min-h-9 px-1"
+                          onClick={() => {
+                            if (!confirm("Bu özel not silinsin mi? Geri alınamaz.")) return;
+                            baslat(async () => { const r = await ozelNotSil(ogrenciId, n.id); if (r.hata) setHata(r.hata); });
+                          }}>Sil</button>
+                      </span>
+                    )}
                   </div>
-                  {n.id in cozulmus
+                  {duzenId === n.id ? (
+                    <div className="flex flex-col gap-2">
+                      <textarea className="girdi py-2 min-h-24 text-sm" value={duzenMetin} maxLength={3000} onChange={(e) => setDuzenMetin(e.target.value)} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" className="btn-ana" disabled={bekliyor || !duzenMetin.trim()} onClick={duzenlemeyiKaydet}>{bekliyor ? "Kaydediliyor…" : "Güncelle"}</button>
+                        <button type="button" className="btn" disabled={bekliyor} onClick={() => setDuzenId(null)}>Vazgeç</button>
+                      </div>
+                    </div>
+                  ) : n.id in cozulmus
                     ? (cozulmus[n.id] == null
                       ? <p className="m-0 text-sm text-hata">Bu not başka bir şifreyle yazılmış, açılamadı.</p>
                       : <p className="m-0 text-sm whitespace-pre-wrap">{cozulmus[n.id]}</p>)

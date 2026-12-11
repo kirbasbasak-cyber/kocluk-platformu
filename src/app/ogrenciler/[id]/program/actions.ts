@@ -67,6 +67,36 @@ export async function gorevEkle(ogrenciId: string, hafta: string, _: IslemSonucu
   return { tamam: "Görev eklendi." };
 }
 
+/** Görevin içeriğini (gün, ders, konu, çalışma, hedefler) günceller; durum ve gerçekleşen değerlere dokunmaz. */
+export async function gorevIcerikGuncelle(ogrenciId: string, gorevId: string, _: IslemSonucu, f: FormData): Promise<IslemSonucu> {
+  const gun = Number(f.get("day_index"));
+  const description = String(f.get("description") ?? "").trim();
+  const subject_id = String(f.get("subject_id") ?? "") || null;
+  const topic_id = String(f.get("topic_id") ?? "") || null;
+  if (!Number.isInteger(gun) || gun < 0 || gun > 6) return { hata: "Gün seçin." };
+  if (!subject_id) return { hata: "Ders seçin." };
+  if (!description) return { hata: "Yapılacak çalışmayı yazın." };
+  if (description.length > 200) return { hata: "Yapılacak çalışma en fazla 200 karakter olabilir." };
+
+  let target_questions: number, target_minutes: number;
+  try {
+    target_questions = sayiAl(f, "target_questions", "Soru hedefi");
+    target_minutes = sayiAl(f, "target_minutes", "Süre");
+  } catch (e) {
+    return { hata: (e as Error).message };
+  }
+  if (!target_minutes && !target_questions) return { hata: "Süre veya soru hedefinden en az birini girin." };
+
+  const supabase = await createClient();
+  const { data: degisen, error } = await supabase.from("plan_tasks").update({
+    day_index: gun, subject_id, topic_id, description, target_questions, target_minutes, is_review: f.get("is_review") === "on",
+  }).eq("id", gorevId).select("id");
+  if (error) return { hata: "Görev güncellenemedi." };
+  if (!degisen?.length) return { hata: "Bu görevi düzenleyemezsiniz." };
+  yenile(ogrenciId);
+  return { tamam: "Görev güncellendi." };
+}
+
 export async function gorevGuncelle(
   ogrenciId: string,
   gorevId: string,

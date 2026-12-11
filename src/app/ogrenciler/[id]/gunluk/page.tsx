@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ProfilBaslik from "@/components/ProfilBaslik";
 import CalismaFormu from "@/components/CalismaFormu";
-import KayitSilDugmesi from "@/components/KayitSilDugmesi";
+import CalismaSatiri from "@/components/CalismaSatiri";
 import { bugunTR } from "@/lib/bugun";
 import { ogrenciDersleri } from "@/lib/dersler";
 import { gecerliTarih, sure } from "@/lib/hafta";
@@ -166,18 +166,18 @@ export default async function GunlukCalisma({ params, searchParams }: {
           {gununKayitlari.length ? (
             <ul className="m-0 p-0 list-none flex flex-col">
               {gununKayitlari.map((k) => (
-                <li key={k.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 border-t border-cizgi first:border-t-0">
-                  <div className="grow basis-48 min-w-0">
-                    <b className="text-sm font-semibold">{k.subject_id ? dersAdi.get(k.subject_id) ?? "Ders" : "Genel"}</b>
-                    <span className="block text-xs text-soluk">{[k.topic_id ? konuAdi.get(k.topic_id) : null, TURLER[k.kind], ogrenciHesabi && (k as { created_by?: string }).created_by === ogrenciHesabi ? "öğrenci girdi" : null].filter(Boolean).join(" · ")}</span>
-                  </div>
-                  <dl className="m-0 flex gap-4 text-sm">
-                    <div><dt className="text-[11px] text-soluk">Süre</dt><dd className="m-0 font-semibold">{k.minutes ? sure(k.minutes) : "—"}</dd></div>
-                    <div><dt className="text-[11px] text-soluk">Soru</dt><dd className="m-0 font-semibold">{k.question_count || "—"}</dd></div>
-                    <div><dt className="text-[11px] text-soluk">D / Y / B</dt><dd className="m-0 font-semibold">{k.question_count ? `${k.correct} / ${k.wrong} / ${k.blank}` : "—"}</dd></div>
-                  </dl>
-                  {!o.archived_at && <KayitSilDugmesi ogrenciId={id} kayitId={k.id} />}
-                </li>
+                <CalismaSatiri
+                  key={k.id}
+                  ogrenciId={id}
+                  k={k}
+                  dersAd={k.subject_id ? dersAdi.get(k.subject_id) ?? "Ders" : "Genel"}
+                  konuAd={k.topic_id ? konuAdi.get(k.topic_id) ?? null : null}
+                  turEtiket={TURLER[k.kind]}
+                  ogrenciGirdi={Boolean(ogrenciHesabi && (k as { created_by?: string }).created_by === ogrenciHesabi)}
+                  enGec={bugun}
+                  dersler={secenekler}
+                  duzenlenebilir={!o.archived_at}
+                />
               ))}
             </ul>
           ) : <p className="m-0 text-sm text-soluk">Bu gün için kayıt yok.</p>}

@@ -1,24 +1,46 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { denemeEkle, type IslemSonucu } from "@/app/ogrenciler/[id]/denemeler/actions";
+import { useRouter } from "next/navigation";
+import { denemeEkle, denemeGuncelle, type IslemSonucu } from "@/app/ogrenciler/[id]/denemeler/actions";
 import { netHesapla, netYaz, type OturumDersi } from "@/lib/deneme";
 
 export type FormOturumu = { id: string; code: string; name: string; katsayi: number; dersler: OturumDersi[] };
+export type DenemeKayit = {
+  id: string; section_id: string; name: string; publisher: string | null; taken_on: string;
+  score: number | null; rank: number | null; sonuclar: { subject_id: string; correct: number; wrong: number }[];
+};
 
 const sayiVeyaBos = (s: string | undefined) => (s == null || s.trim() === "" ? null : Number(s));
 
-export default function DenemeFormu({ ogrenciId, oturumlar, varsayilan, bugun }: {
+export default function DenemeFormu({ ogrenciId, oturumlar, varsayilan, bugun, kayit, geriAdres }: {
   ogrenciId: string; oturumlar: FormOturumu[]; varsayilan: string; bugun: string;
+  kayit?: DenemeKayit; geriAdres?: string;
 }) {
-  const [durum, gonder, bekliyor] = useActionState<IslemSonucu, FormData>(denemeEkle.bind(null, ogrenciId), {});
-  const [oturumId, setOturumId] = useState(varsayilan);
-  const [degerler, setDegerler] = useState<Record<string, string>>({});
+  const duzenle = Boolean(kayit);
+  const router = useRouter();
+  const eylem = duzenle
+    ? denemeGuncelle.bind(null, ogrenciId, kayit!.id)
+    : denemeEkle.bind(null, ogrenciId);
+  const [durum, gonder, bekliyor] = useActionState<IslemSonucu, FormData>(eylem, {});
+  const [oturumId, setOturumId] = useState(kayit?.section_id ?? varsayilan);
+  const [degerler, setDegerler] = useState<Record<string, string>>(() => {
+    const d: Record<string, string> = {};
+    for (const s of kayit?.sonuclar ?? []) { d[`d_${s.subject_id}`] = String(s.correct); d[`y_${s.subject_id}`] = String(s.wrong); }
+    return d;
+  });
   const formRef = useRef<HTMLFormElement>(null);
-  // Kayıt başarılı olunca form temizlenir (oturum seçimi kalır).
+
   useEffect(() => {
-    if (durum.tamam) { formRef.current?.reset(); setDegerler({}); }
-  }, [durum]);
+    if (!durum.tamam) return;
+    if (duzenle) {
+      if (geriAdres) { router.push(geriAdres); router.refresh(); }
+    } else {
+      formRef.current?.reset(); setDegerler({});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [durum.tamam]);
+
   const oturum = oturumlar.find((o) => o.id === oturumId) ?? oturumlar[0];
 
   const satirlar = oturum.dersler.map((d) => {
@@ -46,27 +68,28 @@ export default function DenemeFormu({ ogrenciId, oturumlar, varsayilan, bugun }:
       className="kart"
       aria-labelledby="deneme-form-baslik"
     >
-      <h2 id="deneme-form-baslik" className="m-0 text-base font-semibold">Deneme ekle</h2>
+      <h2 id="deneme-form-baslik" className="m-0 text-base font-semibold">{duzenle ? "Denemeyi düzenle" : "Deneme ekle"}</h2>
       <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
         <label className="alan">Oturum
-          <select className="girdi" name="section_id" value={oturum.id} onChange={(e) => { setOturumId(e.target.value); setDegerler({}); }}>
+          <select className="girdi" name="section_id" value={oturum.id} disabled={duzenle}
+            onChange={(e) => { setOturumId(e.target.value); setDegerler({}); }}>
             {oturumlar.map((o) => <option key={o.id} value={o.id}>{o.code}</option>)}
           </select>
         </label>
         <label className="alan">Deneme adı *
-          <input className="girdi" name="name" required maxLength={120} placeholder="ör. Deneme-5" />
+          <input className="girdi" name="name" required maxLength={120} placeholder="ör. Deneme-5" defaultValue={kayit?.name ?? ""} />
         </label>
         <label className="alan">Yayın
-          <input className="girdi" name="publisher" maxLength={80} />
+          <input className="girdi" name="publisher" maxLength={80} defaultValue={kayit?.publisher ?? ""} />
         </label>
         <label className="alan">Tarih *
-          <input className="girdi" type="date" name="taken_on" defaultValue={bugun} max={bugun} required />
+          <input className="girdi" type="date" name="taken_on" defaultValue={kayit?.taken_on ?? bugun} max={bugun} required />
         </label>
         <label className="alan">Puan
-          <input className="girdi" name="score" inputMode="decimal" placeholder="varsa" />
+          <input className="girdi" name="score" inputMode="decimal" placeholder="varsa" defaultValue={kayit?.score ?? ""} />
         </label>
         <label className="alan">Sıralama
-          <input className="girdi" name="rank" type="number" min={1} inputMode="numeric" placeholder="varsa" />
+          <input className="girdi" name="rank" type="number" min={1} inputMode="numeric" placeholder="varsa" defaultValue={kayit?.rank ?? ""} />
         </label>
       </div>
 
@@ -116,9 +139,10 @@ export default function DenemeFormu({ ogrenciId, oturumlar, varsayilan, bugun }:
         Boş sayısı ve net kendiliğinden hesaplanır ({oturum.code}: {oturum.katsayi} yanlış 1 doğruyu götürür). Girmediğiniz dersler denemeye eklenmez.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <button className="btn-ana" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : "Kaydet"}</button>
+        <button className="btn-ana" disabled={bekliyor}>{bekliyor ? "Kaydediliyor…" : duzenle ? "Güncelle" : "Kaydet"}</button>
+        {duzenle && geriAdres && <a href={geriAdres} className="btn">Vazgeç</a>}
         {durum.hata && <p role="alert" className="m-0 text-sm font-semibold text-hata">{durum.hata}</p>}
-        {durum.tamam && !bekliyor && <p role="status" className="m-0 text-sm font-semibold text-iyi">{durum.tamam}</p>}
+        {durum.tamam && !bekliyor && !duzenle && <p role="status" className="m-0 text-sm font-semibold text-iyi">{durum.tamam}</p>}
       </div>
     </form>
   );

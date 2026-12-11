@@ -2,20 +2,32 @@
 
 import { useState, useTransition } from "react";
 import { gorevGuncelle, gorevSil } from "@/app/ogrenciler/[id]/program/actions";
+import GorevFormu from "@/components/GorevFormu";
 import { DURUMLAR, gerceklesen, type Gorev, type GorevDurumu } from "@/lib/program";
 import { sure } from "@/lib/hafta";
+import type { DersSecenegi } from "@/lib/dersler";
 
 const tamSayiVeyaBos = (v: string) => (v.trim() === "" ? null : Number(v));
 
-export default function GorevSatiri({ ogrenciId, g, ders, konu, silinebilir = true }: {
+export default function GorevSatiri({ ogrenciId, g, ders, konu, silinebilir = true, hafta, dersler, duzenlenebilir = false }: {
   ogrenciId: string; g: Gorev; ders: string; konu: string | null; silinebilir?: boolean;
+  hafta?: string; dersler?: DersSecenegi[]; duzenlenebilir?: boolean;
 }) {
   const [bekliyor, baslat] = useTransition();
   const [hata, setHata] = useState("");
+  const [duzen, setDuzen] = useState(false);
   const [dk, setDk] = useState(g.actual_minutes?.toString() ?? "");
   const [soru, setSoru] = useState(g.actual_questions?.toString() ?? "");
   const otomatik = gerceklesen({ ...g, actual_minutes: null, actual_questions: null });
   const gercekGirilir = g.status === "tamamlandi" || g.status === "kismen";
+
+  if (duzen && dersler && hafta) {
+    return (
+      <li className="p-3 rounded-lg border border-cizgi">
+        <GorevFormu ogrenciId={ogrenciId} hafta={hafta} dersler={dersler} varsayilanGun={g.day_index} kayit={g} onKapat={() => setDuzen(false)} />
+      </li>
+    );
+  }
 
   const kaydet = (status: GorevDurumu, d = dk, s = soru) => {
     const actual_minutes = tamSayiVeyaBos(d), actual_questions = tamSayiVeyaBos(s);
@@ -52,12 +64,20 @@ export default function GorevSatiri({ ogrenciId, g, ders, konu, silinebilir = tr
         >
           {Object.entries(DURUMLAR).map(([k, v]) => <option key={k} value={k}>{v.ad}</option>)}
         </select>
-        {silinebilir && <button
-          type="button"
-          className="ml-auto text-xs text-soluk hover:text-hata bg-transparent border-0 cursor-pointer min-h-9 px-1"
-          disabled={bekliyor}
-          onClick={() => { if (confirm("Bu görev silinsin mi?")) baslat(async () => { const r = await gorevSil(ogrenciId, g.id); if (r.hata) setHata(r.hata); }); }}
-        >Sil</button>}
+        <span className="ml-auto flex items-center gap-2">
+          {duzenlenebilir && dersler && hafta && <button
+            type="button"
+            className="text-xs text-soluk hover:text-lacivert bg-transparent border-0 cursor-pointer min-h-9 px-1"
+            disabled={bekliyor}
+            onClick={() => setDuzen(true)}
+          >Düzenle</button>}
+          {silinebilir && <button
+            type="button"
+            className="text-xs text-soluk hover:text-hata bg-transparent border-0 cursor-pointer min-h-9 px-1"
+            disabled={bekliyor}
+            onClick={() => { if (confirm("Bu görev silinsin mi?")) baslat(async () => { const r = await gorevSil(ogrenciId, g.id); if (r.hata) setHata(r.hata); }); }}
+          >Sil</button>}
+        </span>
       </div>
       {gercekGirilir && (
         <div className="flex flex-wrap gap-2 items-end">

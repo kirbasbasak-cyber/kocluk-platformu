@@ -26,7 +26,7 @@ const farkRengi = (n: number | null) => (n == null || Math.abs(n) < 0.005 ? "tex
 
 export default async function DenemeAnalizleri({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ oturum?: string; deneme?: string; a?: string; b?: string }>;
+  searchParams: Promise<{ oturum?: string; deneme?: string; a?: string; b?: string; duzenle?: string }>;
 }) {
   const { id } = await params;
   const q = await searchParams;
@@ -113,6 +113,7 @@ export default async function DenemeAnalizleri({ params, searchParams }: {
   const karsiB = bul(q.b) ?? son;
   const karsiA = bul(q.a) ?? (liste.length > 1 ? liste.filter((d) => d.id !== karsiB?.id).at(-1) : undefined);
   const secili = bul(q.deneme);
+  const duzenlenen = bul(q.duzenle);
 
   const adres = (p: Record<string, string | undefined>) => {
     const s = new URLSearchParams(Object.entries({ oturum: oturum.code, ...p }).filter(([, v]) => v) as [string, string][]).toString();
@@ -296,6 +297,8 @@ export default async function DenemeAnalizleri({ params, searchParams }: {
                     {d.rank != null && <span className="text-sm tabular-nums text-soluk">{sayi(d.rank)}. sıra</span>}
                     <Link href={acik ? adres({}) : adres({ deneme: d.id })} scroll={false} aria-expanded={acik}
                       className="text-xs font-semibold text-lacivert min-h-9 inline-flex items-center">{acik ? "Kapat" : "Ayrıntı"}</Link>
+                    <Link href={`${adres({ duzenle: d.id })}#deneme-form-baslik`}
+                      className="text-xs font-semibold text-lacivert min-h-9 inline-flex items-center">Düzenle</Link>
                     <DenemeSilDugmesi ogrenciId={id} denemeId={d.id} ad={d.name} />
                   </div>
                   {acik && (
@@ -333,7 +336,21 @@ export default async function DenemeAnalizleri({ params, searchParams }: {
         )}
       </section>
 
-      <DenemeFormu ogrenciId={id} oturumlar={formOturumlari} varsayilan={oturum.id} bugun={bugun} />
+      {duzenlenen ? (
+        <DenemeFormu
+          key={duzenlenen.id}
+          ogrenciId={id} oturumlar={formOturumlari} varsayilan={oturum.id} bugun={bugun}
+          geriAdres={adres({})}
+          kayit={{
+            id: duzenlenen.id, section_id: duzenlenen.section_id, name: duzenlenen.name,
+            publisher: duzenlenen.publisher, taken_on: duzenlenen.taken_on,
+            score: duzenlenen.score, rank: duzenlenen.rank,
+            sonuclar: duzenlenen.exam_results.map((r) => ({ subject_id: r.subject_id, correct: r.correct, wrong: r.wrong })),
+          }}
+        />
+      ) : (
+        <DenemeFormu key="ekle" ogrenciId={id} oturumlar={formOturumlari} varsayilan={oturum.id} bugun={bugun} />
+      )}
 
       <p className="m-0 text-xs text-soluk">
         Net = doğru − yanlış ÷ {oturum.wrong_per_correct} ({o.exam_tracks?.code} kuralı). Puan ve sıralama yayının verdiği değer olarak elle girilir; sistem tahmini puan hesaplamaz.

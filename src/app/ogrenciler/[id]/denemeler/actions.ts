@@ -79,6 +79,56 @@ export async function denemeEkle(ogrenciId: string, _: IslemSonucu, f: FormData)
   return { tamam: "Deneme kaydedildi." };
 }
 
+export async function denemeGuncelle(ogrenciId: string, denemeId: string, _: IslemSonucu, f: FormData): Promise<IslemSonucu> {
+  const name = String(f.get("name") ?? "").trim();
+  const taken_on = String(f.get("taken_on") ?? "");
+  if (!name) return { hata: "Deneme adını yazın." };
+  if (name.length > 120) return { hata: "Deneme adı çok uzun." };
+  if (!gecerliTarih(taken_on)) return { hata: "Geçerli bir tarih seçin." };
+  if (taken_on > bugunTR()) return { hata: "İleri bir tarihe deneme girilemez." };
+
+  const supabase = await createClient();
+  // Denemenin oturumu ve öğrencisi değişmez; formdan değil veritabanından okunur.
+  const { data: deneme, error: dHata } = await supabase.from("exams")
+    .select("section_id, student_id").eq("id", denemeId).eq("student_id", ogrenciId).maybeSingle();
+  if (dHata) return { hata: "Deneme okunamadı." };
+  if (!deneme) return { hata: "Bu denemeyi düzenleyemezsiniz." };
+
+  const { data: dersler, error: dersHata } = await supabase
+    .from("subjects").select("id, name, question_count").eq("section_id", deneme.section_id);
+  if (dersHata) return { hata: "Dersler okunamadı." };
+  if (!dersler?.length) return { hata: "Oturumun dersleri bulunamadı." };
+
+  let score, rank;
+  const sonuclar: { subject_id: string; correct: number; wrong: number }[] = [];
+  try {
+    score = ondalik(f.get("score"), "Puan", 1000);
+    rank = tamSayi(f.get("rank"), "Sıralama", 5_000_000);
+    if (rank === 0) throw new Error("Sıralama 1 veya daha büyük olmalı.");
+    for (const d of dersler) {
+      const dogru = tamSayi(f.get(`d_${d.id}`), `${d.name} doğru`, d.question_count);
+      const yanlis = tamSayi(f.get(`y_${d.id}`), `${d.name} yanlış`, d.question_count);
+      if (dogru == null && yanlis == null) continue;
+      if ((dogru ?? 0) + (yanlis ?? 0) > d.question_count)
+        throw new Error(`${d.name}: doğru + yanlış ${d.question_count} soruyu geçemez.`);
+      sonuclar.push({ subject_id: d.id, correct: dogru ?? 0, wrong: yanlis ?? 0 });
+    }
+  } catch (e) {
+    return { hata: (e as Error).message };
+  }
+  if (!sonuclar.length) return { hata: "En az bir dersin doğru ve yanlış sayısını girin." };
+
+  const { error } = await supabase.rpc("deneme_guncelle", {
+    p_exam_id: denemeId, p_name: name,
+    p_publisher: String(f.get("publisher") ?? "").trim().slice(0, 80), p_taken_on: taken_on,
+    p_score: score, p_rank: rank, p_results: sonuclar,
+  });
+  if (error) return { hata: "Deneme güncellenemedi. " + (error.message.includes("geçemez") ? error.message : "") };
+  revalidatePath(yol(ogrenciId));
+  revalidatePath("/ben", "layout");
+  return { tamam: "Deneme güncellendi." };
+}
+
 export async function denemeSil(ogrenciId: string, denemeId: string): Promise<IslemSonucu> {
   const supabase = await createClient();
   const { data: silinen, error } = await supabase.from("exams").delete().eq("id", denemeId).eq("student_id", ogrenciId).select("id");

@@ -148,6 +148,7 @@ export default async function HaftalikProgram({ params, searchParams }: {
                       ogrenciId={id} g={g}
                       ders={g.subject_id ? dersAdi.get(g.subject_id) ?? "Ders" : "Genel"}
                       konu={g.topic_id ? konuAdi.get(g.topic_id) ?? null : null}
+                      hafta={hafta} dersler={secenekler} duzenlenebilir={!o.archived_at}
                     />
                   ))}
                 </ul>
