@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import YedekDugmesi from "@/components/YedekDugmesi";
+import GeriYukleKarti from "@/components/GeriYukleKarti";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +40,10 @@ export default async function Ayarlar() {
           <li><b>Yedek dosyası</b> bütün kayıtlarınızı içerir: öğrenciler, programlar, çalışmalar, denemeler, konular, görüşmeler, hedefler ve ödemeler.</li>
           <li>Özel notlar dosyada da şifreli kalır; açmak için not şifreniz gerekir.</li>
           <li>Dosyada öğrencilerin kişisel bilgileri var. Başkalarıyla paylaşmayın.</li>
-          <li>Yedeği geri yükleme düğmesi henüz yok. Gerekirse dosyadan geri yükleme yapılabilir; bunun için yardım isteyin.</li>
         </ul>
       </section>
+
+      <GeriYukleKarti />
 
       <section className="kart" aria-labelledby="hesap-baslik">
         <h2 id="hesap-baslik" className="m-0 text-lg font-semibold">Hesap</h2>
